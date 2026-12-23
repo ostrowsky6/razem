@@ -1,0 +1,8 @@
+{
+  "confirmation": "Potwierdź konto w Budmat razem więcej",
+  "recovery": "Ustaw nowe hasło w Budmat razem więcej",
+  "email_change": "Potwierdź nowy adres e-mail",
+  "magic_link": "Twój kod logowania do Budmat razem więcej",
+  "invite": "Zaproszenie do Budmat razem więcej",
+  "reauthentication": "Kod potwierdzenia: {{ .Token }}"
+}

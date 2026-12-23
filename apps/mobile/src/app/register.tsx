@@ -15,7 +15,6 @@ export default function RegisterScreen() {
   const [errors, setErrors] = useState<SignUpErrors>({});
   const [busy, setBusy] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
-  const [checkEmail, setCheckEmail] = useState(false);
   const set = <K extends keyof SignUpInput>(k: K, v: SignUpInput[K]) => setF((p) => ({ ...p, [k]: v }));
 
   async function submit() {
@@ -27,18 +26,8 @@ export default function RegisterScreen() {
     const r = await signUp(f);
     setBusy(false);
     if (!r.ok) return setServerError(r.error);
-    if (r.needsEmailConfirm) return setCheckEmail(true);
+    if (r.needsEmailConfirm) return router.replace({ pathname: '/verify', params: { email: f.email.trim() } });
     router.replace('/program');
-  }
-
-  if (checkEmail) {
-    return (
-      <Screen edges={['top', 'bottom']}>
-        <BackHeader title="Sprawdź skrzynkę" />
-        <Notice tone="ok" title="Prawie gotowe">{`Wysłaliśmy link na ${f.email.trim()}. Kliknij go, żeby potwierdzić konto, a potem się zaloguj.`}</Notice>
-        <Button title="Przejdź do logowania" onPress={() => router.replace('/login')} />
-      </Screen>
-    );
   }
 
   const firma = f.accountType === 'firma';
