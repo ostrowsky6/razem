@@ -2,8 +2,8 @@ import { font, minTouch, radius, space, type ColorToken } from '@budmat/theme';
 import { router, useNavigation, type Href } from 'expo-router';
 import { type ReactNode } from 'react';
 import {
-  ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text as RNText, View,
-  type PressableProps, type StyleProp, type TextProps, type TextStyle, type ViewStyle,
+  ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text as RNText, TextInput, View,
+  type PressableProps, type TextInputProps, type StyleProp, type TextProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
@@ -125,6 +125,53 @@ export function BackHeader({ title, fallback = '/' }: { title: string; fallback?
   );
 }
 
+/** Pole formularza z etykietą, podpowiedzią i błędem (czytanym przez czytnik ekranu). */
+export function TextField({ label, error, hint, ...rest }: TextInputProps & { label: string; error?: string | null; hint?: string }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ gap: 6 }}>
+      <Text variant="small" color="ink2" style={{ fontWeight: '500' }}>{label}</Text>
+      <TextInput
+        accessibilityLabel={label}
+        accessibilityHint={hint}
+        placeholderTextColor={c.muted2}
+        style={[styles.input, { borderColor: error ? c.badInk : c.line3, color: c.ink, backgroundColor: c.surface }]}
+        {...rest}
+      />
+      {error ? <Text variant="small" color="badInk" accessibilityLiveRegion="polite">{error}</Text> : hint ? <Text variant="small" color="muted">{hint}</Text> : null}
+    </View>
+  );
+}
+
+export function Checkbox({ checked, onChange, children, error }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode; error?: string | null }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ gap: 4 }}>
+      <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} onPress={() => onChange(!checked)} hitSlop={6} style={styles.check}>
+        <View style={[styles.box, { borderColor: error ? c.badInk : checked ? c.accent : c.line3, backgroundColor: checked ? c.accent : c.surface }]}>
+          {checked ? (
+            <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"><Path d="M5 12l5 5 9-10" /></Svg>
+          ) : null}
+        </View>
+        <View style={{ flex: 1 }}>{children}</View>
+      </Pressable>
+      {error ? <Text variant="small" color="badInk" accessibilityLiveRegion="polite">{error}</Text> : null}
+    </View>
+  );
+}
+
+/** Ramka z informacją: ok / warn / info / bad. */
+export function Notice({ tone = 'info', title, children }: { tone?: 'ok' | 'warn' | 'info' | 'bad'; title?: string; children?: ReactNode }) {
+  const { c } = useTheme();
+  const [bg, fg] = tones[tone];
+  return (
+    <View accessibilityRole="summary" style={{ backgroundColor: c[bg], borderRadius: radius.md, padding: space[3], gap: 2 }}>
+      {title ? <Text variant="bodyStrong" color={fg}>{title}</Text> : null}
+      {typeof children === 'string' ? <Text variant="small" color={fg}>{children}</Text> : children}
+    </View>
+  );
+}
+
 export function Logo() {
   const { name } = useTheme();
   return (
@@ -154,5 +201,8 @@ const styles = StyleSheet.create({
   badge: { fontSize: 12, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, overflow: 'hidden' },
   seg: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: radius.md },
   segItem: { flex: 1, minHeight: 40, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  input: { minHeight: 52, borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, fontSize: 16 },
+  check: { flexDirection: 'row', gap: space[3], alignItems: 'flex-start', minHeight: 44, paddingVertical: 4 },
+  box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   back: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: minTouch - 8, alignSelf: 'flex-start', marginLeft: -6 },
 });

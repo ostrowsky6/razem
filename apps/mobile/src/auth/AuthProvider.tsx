@@ -1,0 +1,214 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { normalizeNip, type SignUpInput } from '@budmat/core';
+import type { Role } from '@budmat/theme';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+
+export type Profile = {
+  id: string;
+  email: string;
+  fullName: string;
+  role: Role;
+  companyName: string | null;
+};
+
+export type Application = { status: 'pending' | 'approved' | 'rejected'; companyName: string; nip: string } | null;
+
+type Result = { ok: true; needsEmailConfirm?: boolean } | { ok: false; error: string };
+
+type AuthValue = {
+  status: 'loading' | 'signedOut' | 'signedIn';
+  profile: Profile | null;
+  application: Application;
+  demo: boolean;
+  signIn: (email: string, password: string) => Promise<Result>;
+  signUp: (input: SignUpInput) => Promise<Result>;
+  resetPassword: (email: string) => Promise<Result>;
+  signOut: () => Promise<void>;
+  deleteAccount: () => Promise<Result>;
+  applyToProgram: (companyName: string, nip: string) => Promise<Result>;
+};
+
+const AuthContext = createContext<AuthValue | null>(null);
+
+/** Komunikaty Supabase zamienione na zrozumiałe zdania. */
+function plError(message: string | undefined): string {
+  const m = (message ?? '').toLowerCase();
+  if (m.includes('invalid login')) return 'Nieprawidłowy e-mail lub hasło.';
+  if (m.includes('email not confirmed')) return 'Potwierdź adres e-mail linkiem, który wysłaliśmy.';
+  if (m.includes('already registered') || m.includes('already exists')) return 'Konto z tym adresem już istnieje. Zaloguj się.';
+  if (m.includes('rate limit') || m.includes('too many')) return 'Za dużo prób. Odczekaj chwilę i spróbuj ponownie.';
+  if (m.includes('już w programie') || m.includes('zaloguj')) return message!;
+  if (m.includes('duplicate key') && m.includes('pending')) return 'Masz już wniosek w weryfikacji.';
+  if (m.includes('network') || m.includes('fetch')) return 'Brak połączenia z internetem.';
+  return 'Coś poszło nie tak. Spróbuj ponownie.';
+}
+
+// ---------- tryb demonstracyjny (bez Supabase) ----------
+const DEMO_KEY = 'bm-demo-account';
+type DemoAccount = { profile: Profile; application: Application; signedIn: boolean };
+
+async function loadDemo(): Promise<DemoAccount | null> {
+  try {
+    const raw = await AsyncStorage.getItem(DEMO_KEY);
+    return raw ? (JSON.parse(raw) as DemoAccount) : null;
+  } catch {
+    return null;
+  }
+}
+const saveDemo = (a: DemoAccount | null) => (a ? AsyncStorage.setItem(DEMO_KEY, JSON.stringify(a)) : AsyncStorage.removeItem(DEMO_KEY)).catch(() => {});
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [status, setStatus] = useState<AuthValue['status']>('loading');
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [application, setApplication] = useState<Application>(null);
+
+  const loadRemote = useCallback(async (uid: string, email: string) => {
+    if (!supabase) return;
+    const { data: p } = await supabase.from('profiles').select('full_name, role, companies(name)').eq('id', uid).maybeSingle();
+    const { data: a } = await supabase
+      .from('program_applications').select('status, company_name, nip').eq('user_id', uid)
+      .order('created_at', { ascending: false }).limit(1).maybeSingle();
+    const rel = p?.companies as unknown as { name: string } | { name: string }[] | null | undefined;
+    const company = (Array.isArray(rel) ? rel[0]?.name : rel?.name) ?? null;
+    setProfile({ id: uid, email, fullName: p?.full_name ?? email, role: (p?.role as Role) ?? 'klient', companyName: company });
+    setApplication(a ? { status: a.status, companyName: a.company_name, nip: a.nip } : null);
+    setStatus('signedIn');
+  }, []);
+
+  useEffect(() => {
+    if (!supabase) {
+      loadDemo().then((d) => {
+        if (d?.signedIn) {
+          setProfile(d.profile);
+          setApplication(d.application);
+          setStatus('signedIn');
+        } else setStatus('signedOut');
+      });
+      return;
+    }
+    supabase.auth.getSession().then(({ data }) => {
+      const u = data.session?.user;
+      if (u) loadRemote(u.id, u.email ?? '');
+      else setStatus('signedOut');
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
+      const u = session?.user;
+      if (u) loadRemote(u.id, u.email ?? '');
+      else {
+        setProfile(null);
+        setApplication(null);
+        setStatus('signedOut');
+      }
+    });
+    return () => sub.subscription.unsubscribe();
+  }, [loadRemote]);
+
+  const signIn = useCallback<AuthValue['signIn']>(async (email, password) => {
+    if (!supabase) {
+      const d = await loadDemo();
+      const acc: DemoAccount =
+        d && d.profile.email === email.trim()
+          ? { ...d, signedIn: true }
+          : { profile: { id: 'demo', email: email.trim(), fullName: email.split('@')[0], role: 'klient', companyName: null }, application: null, signedIn: true };
+      await saveDemo(acc);
+      setProfile(acc.profile);
+      setApplication(acc.application);
+      setStatus('signedIn');
+      return { ok: true };
+    }
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    return error ? { ok: false, error: plError(error.message) } : { ok: true };
+  }, []);
+
+  const signUp = useCallback<AuthValue['signUp']>(async (i) => {
+    const firma = i.accountType === 'firma';
+    const nip = normalizeNip(i.nip);
+    if (!supabase) {
+      const acc: DemoAccount = {
+        profile: { id: 'demo', email: i.email.trim(), fullName: i.fullName.trim(), role: 'klient', companyName: null },
+        application: firma ? { status: 'pending', companyName: i.companyName.trim(), nip } : null,
+        signedIn: true,
+      };
+      await saveDemo(acc);
+      setProfile(acc.profile);
+      setApplication(acc.application);
+      setStatus('signedIn');
+      return { ok: true };
+    }
+    const { data, error } = await supabase.auth.signUp({
+      email: i.email.trim(),
+      password: i.password,
+      options: {
+        data: {
+          full_name: i.fullName.trim(),
+          account_type: i.accountType,
+          company_name: firma ? i.companyName.trim() : null,
+          nip: firma ? nip : null,
+          marketing: i.marketing,
+        },
+      },
+    });
+    if (error) return { ok: false, error: plError(error.message) };
+    return { ok: true, needsEmailConfirm: !data.session };
+  }, []);
+
+  const resetPassword = useCallback<AuthValue['resetPassword']>(async (email) => {
+    if (!supabase) return { ok: true };
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
+    return error ? { ok: false, error: plError(error.message) } : { ok: true };
+  }, []);
+
+  const signOut = useCallback(async () => {
+    if (!supabase) {
+      const d = await loadDemo();
+      if (d) await saveDemo({ ...d, signedIn: false });
+      setProfile(null);
+      setApplication(null);
+      setStatus('signedOut');
+      return;
+    }
+    await supabase.auth.signOut();
+  }, []);
+
+  const deleteAccount = useCallback<AuthValue['deleteAccount']>(async () => {
+    if (!supabase) {
+      await saveDemo(null);
+      setProfile(null);
+      setApplication(null);
+      setStatus('signedOut');
+      return { ok: true };
+    }
+    const { error } = await supabase.functions.invoke('delete-account', { method: 'POST' });
+    if (error) return { ok: false, error: 'Nie udało się usunąć konta. Spróbuj ponownie później.' };
+    await supabase.auth.signOut();
+    return { ok: true };
+  }, []);
+
+  const applyToProgram = useCallback<AuthValue['applyToProgram']>(async (companyName, nip) => {
+    const app: Application = { status: 'pending', companyName: companyName.trim(), nip: normalizeNip(nip) };
+    if (!supabase) {
+      const d = await loadDemo();
+      if (d) await saveDemo({ ...d, application: app });
+      setApplication(app);
+      return { ok: true };
+    }
+    const { error } = await supabase.rpc('apply_to_program', { p_company_name: app.companyName, p_nip: app.nip });
+    if (error) return { ok: false, error: plError(error.message) };
+    setApplication(app);
+    return { ok: true };
+  }, []);
+
+  const value = useMemo<AuthValue>(
+    () => ({ status, profile, application, demo: !isSupabaseConfigured, signIn, signUp, resetPassword, signOut, deleteAccount, applyToProgram }),
+    [status, profile, application, signIn, signUp, resetPassword, signOut, deleteAccount, applyToProgram],
+  );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth musi być użyty wewnątrz AuthProvider');
+  return ctx;
+}

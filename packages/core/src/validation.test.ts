@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { normalizeNip, validateEmail, validateNip, validatePassword, validateSignUp } from './validation.ts';
+
+test('e-mail', () => {
+  assert.equal(validateEmail('jan@firma.pl'), null);
+  assert.ok(validateEmail(''));
+  assert.ok(validateEmail('jan@firma'));
+  assert.ok(validateEmail('jan firma@x.pl'));
+});
+
+test('hasło: min. 8 znaków, litera i cyfra', () => {
+  assert.equal(validatePassword('dachowka9'), null);
+  assert.ok(validatePassword('krotk1'));
+  assert.ok(validatePassword('tylkolitery'));
+  assert.ok(validatePassword('12345678'));
+});
+
+test('NIP: suma kontrolna i formaty', () => {
+  assert.equal(validateNip('1234563218'), null);
+  assert.equal(validateNip('PL 123-456-32-18'), null);
+  assert.equal(normalizeNip('PL 123-456-32-18'), '1234563218');
+  assert.ok(validateNip('1234563219'));
+  assert.ok(validateNip('12345'));
+  assert.ok(validateNip(''));
+});
+
+test('rejestracja firmy wymaga nazwy, NIP i zgody', () => {
+  const base = { fullName: 'Jan Kowalski', email: 'jan@firma.pl', password: 'dachowka9', accountType: 'firma' as const, companyName: '', nip: '', acceptTerms: false, marketing: false };
+  const e = validateSignUp(base);
+  assert.ok(e.companyName && e.nip && e.acceptTerms);
+  assert.deepEqual(validateSignUp({ ...base, companyName: 'Dach-Pol', nip: '1234563218', acceptTerms: true }), {});
+  assert.deepEqual(validateSignUp({ ...base, accountType: 'prywatne', acceptTerms: true }), {});
+});

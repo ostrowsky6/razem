@@ -22,7 +22,7 @@ export default function ConferenceScreen() {
           Konferencja Budmat <Text variant="display" style={{ color: '#FF8A94' }}>razem więcej</Text>
         </Text>
         <Text style={{ color: '#D5D9E8' }}>{demoEvent.date} · {demoEvent.venue}</Text>
-        <Button title="Zapisz się na konferencję" onPress={() => router.push('/login')} />
+        <Button title="Zapisz się na konferencję" onPress={() => router.push('/program')} />
       </LinearGradient>
       <View style={{ paddingHorizontal: space[4], gap: space[3] }}>
         <Text variant="h2" accessibilityRole="header">Agenda</Text>
