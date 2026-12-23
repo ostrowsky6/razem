@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import { Alert, View } from 'react-native';
 
 import { listRewards, redeemReward, type Redemption, type Reward } from '@/data/loyalty';
-import { BackHeader, Badge, Button, Card, Notice, Screen, Text } from '@/ui';
+import { BackHeader, Badge, Button, Card, Loading, Notice, Screen, Text } from '@/ui';
 
 const pl = new Intl.NumberFormat('pl-PL');
 const statusText: Record<Redemption['status'], [string, 'warn' | 'info' | 'ok' | 'bad']> = {
@@ -36,9 +36,9 @@ export default function RewardsScreen() {
   }
 
   return (
-    <Screen edges={['top', 'bottom']}>
+    <Screen edges={['top', 'bottom']} onRefresh={load}>
       <BackHeader title="Nagrody" fallback="/" />
-      {data ? <Text variant="display">{pl.format(data.points)} <Text color="muted">pkt do wykorzystania</Text></Text> : <Text color="muted">Wczytywanie…</Text>}
+      {data ? <Text variant="display">{pl.format(data.points)} <Text color="muted">pkt do wykorzystania</Text></Text> : <Loading />}
       {ok ? <Notice tone="ok">{ok}</Notice> : null}
       {error ? <Notice tone="bad">{error}</Notice> : null}
       {data?.rewards.length === 0 ? <Notice tone="info">Katalog nagród pojawi się wkrótce.</Notice> : null}

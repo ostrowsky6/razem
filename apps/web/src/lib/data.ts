@@ -13,7 +13,7 @@ export function errText(m?: string) {
   if (t.includes('row-level') || t.includes('permission')) return 'Nie masz uprawnień do tej czynności.';
   if (t.includes('duplicate')) return 'To już zostało zapisane.';
   if (t.includes('check constraint')) return 'Uzupełnij wymagane pola.';
-  if (t.includes('fetch') || t.includes('network')) return 'Brak połączenia z internetem.';
+  if (t.includes('fetch') || t.includes('abort') || t.includes('network')) return 'Brak połączenia z internetem.';
   return 'Coś poszło nie tak. Spróbuj ponownie.';
 }
 const fail = (m?: string) => ({ ok: false as const, error: errText(m) });

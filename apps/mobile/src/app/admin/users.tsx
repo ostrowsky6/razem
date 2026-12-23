@@ -3,7 +3,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 
 import { listUsers, type AdminUser } from '@/data/admin';
-import { BackHeader, Card, Notice, Screen, Segmented, TaskRow, Text, TextField } from '@/ui';
+import { BackHeader, Card, Loading, Notice, Screen, Segmented, TaskRow, Text, TextField } from '@/ui';
 
 type F = 'wykonawcy' | 'dystrybutorzy' | 'wszyscy';
 const pl = new Intl.NumberFormat('pl-PL');
@@ -13,7 +13,8 @@ export default function AdminUsers() {
   const [err, setErr] = useState<string | null>(null);
   const [q, setQ] = useState('');
   const [f, setF] = useState<F>('wykonawcy');
-  useFocusEffect(useCallback(() => { listUsers().then((r) => (r.ok ? setList(r.data) : setErr(r.error))); }, []));
+  const load = useCallback(() => listUsers().then((r) => (r.ok ? (setList(r.data), setErr(null)) : setErr(r.error))), []);
+  useFocusEffect(useCallback(() => { load(); }, [load]));
   const shown = useMemo(() => (list ?? []).filter((u) => {
     if (f === 'wykonawcy' && !['wykonawca', 'dyrektor', 'pracownik'].includes(u.role)) return false;
     if (f === 'dystrybutorzy' && u.role !== 'dystrybutor') return false;
@@ -21,14 +22,14 @@ export default function AdminUsers() {
     return !t || [u.full_name, u.email, u.company_name, u.company_nip, u.member_code].some((x) => x?.toLowerCase().includes(t));
   }), [list, f, q]);
   return (
-    <Screen edges={['top', 'bottom']}>
+    <Screen edges={['top', 'bottom']} onRefresh={load}>
       <BackHeader title="Konta" fallback="/admin" />
       <Segmented<F> label="Rodzaj konta" value={f} onChange={setF} options={[
         { value: 'wykonawcy', label: 'Wykonawcy' }, { value: 'dystrybutorzy', label: 'Dystrybutorzy' }, { value: 'wszyscy', label: 'Wszyscy' },
       ]} />
       <TextField label="Szukaj" placeholder="Imię, e-mail, firma, NIP, kod karty" value={q} onChangeText={setQ} autoCapitalize="none" />
       {err ? <Notice tone="bad">{err}</Notice> : null}
-      {list ? <Text variant="small" color="muted">{shown.length} z {list.length}</Text> : <Text color="muted">Wczytywanie…</Text>}
+      {list ? <Text variant="small" color="muted">{shown.length} z {list.length}</Text> : <Loading />}
       {shown.length ? (
         <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
           {shown.map((u, i) => (

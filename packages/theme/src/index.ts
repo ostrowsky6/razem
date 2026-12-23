@@ -14,6 +14,19 @@ export const palette = {
   white: '#FFFFFF',
 } as const;
 
+/** Stałe barwy powierzchni granatowych (karta programu, hero konferencji, logowanie): identyczne w obu motywach. Granat z budmat.com. */
+export const brand = {
+  navy: '#17243D',
+  navyCard: '#1B2142',
+  onNavy: '#FFFFFF',
+  onNavyMuted: '#C9CEDD',
+  onNavySoft: '#AEB4CC',
+  onNavyAccent: '#FF9AA2',
+  glass: 'rgba(255,255,255,0.08)',
+  glassLine: 'rgba(255,255,255,0.14)',
+  shadow: '#05071A',
+} as const;
+
 export const colors = {
   light: {
     page: '#E6E9F1',

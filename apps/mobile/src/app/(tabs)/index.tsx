@@ -1,7 +1,7 @@
 import { countdown, plural } from '@budmat/core';
-import { roleLabel, space } from '@budmat/theme';
+import { brand, roleLabel, space } from '@budmat/theme';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
@@ -21,18 +21,28 @@ export default function StartScreen() {
   const { status, profile, application } = useAuth();
   const member = !!profile?.companyName;
   const admin = profile?.role === 'admin';
-  const { data: program } = useProgram(member);
+  const { data: program, reload: reloadProgramMember } = useProgram(member);
   const event = useEvent();
   const [orders, setOrders] = useState<Order[]>([]);
   const [myAnswers, setMyAnswers] = useState(0);
   const [todo, setTodo] = useState<Overview | null>(null);
   const [todoErr, setTodoErr] = useState<string | null>(null);
 
-  useFocusEffect(useCallback(() => {
-    if (member) listOrders().then((r) => r.ok && setOrders(r.data));
-    if (status === 'signedIn') listQuestions('moje', profile?.id ?? null).then((r) => r.ok && setMyAnswers(r.data.filter((q) => q.answersCount > 0).length));
-    if (admin) getOverview().then((r) => (r.ok ? (setTodo(r.data), setTodoErr(null)) : setTodoErr(r.error)));
-  }, [member, status, profile?.id, admin]));
+  const lastLoad = useRef(0);
+  const load = useCallback(async (force = true) => {
+    // Powrót na Start co chwilę nie pobiera wszystkiego od nowa: najwyżej co 30 s, chyba że użytkownik przeciągnie w dół.
+    if (!force && Date.now() - lastLoad.current < 30_000) return;
+    lastLoad.current = Date.now();
+    await Promise.all([
+      member ? listOrders().then((r) => { if (r.ok) setOrders(r.data); }) : null,
+      status === 'signedIn' ? listQuestions('moje', profile?.id ?? null).then((r) => { if (r.ok) setMyAnswers(r.data.filter((q) => q.answersCount > 0).length); }) : null,
+      admin ? getOverview().then((r) => (r.ok ? (setTodo(r.data), setTodoErr(null)) : setTodoErr(r.error))) : null,
+      force && member ? reloadProgramMember() : null,
+    ]);
+  }, [member, status, profile?.id, admin]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Inne konto lub rola: pobierz od nowa bez czekania na 30 s.
+  useEffect(() => { lastLoad.current = 0; }, [member, admin, profile?.id]);
+  useFocusEffect(useCallback(() => { load(false); }, [load]));
 
   const active = orders.filter((o) => o.status !== 'delivered' && o.status !== 'cancelled');
   const pendingWarranties = !member ? 0 : program?.warranties.filter((w) => w.status === 'pending').length ?? 0;
@@ -50,7 +60,7 @@ export default function StartScreen() {
   if (myAnswers) tasks.push({ icon: 'chat', title: myAnswers === 1 ? 'Masz odpowiedź na pytanie' : `Odpowiedzi na Twoje pytania: ${myAnswers}`, detail: 'Społeczność', href: { pathname: '/community', params: { filter: 'moje' } }, status: 'Nowe', tone: 'accent' });
 
   return (
-    <Screen>
+    <Screen onRefresh={() => load(true)}>
       <AppHeader />
       <View style={{ gap: 2 }}>
         <Text variant="h1" accessibilityRole="header">{firstName ? `Dzień dobry, ${firstName}` : 'Budmat razem więcej'}</Text>
@@ -60,7 +70,7 @@ export default function StartScreen() {
       {admin ? (
         <Pressable accessibilityRole="button" accessibilityLabel={`Panel Budmat, ${adminOpen} spraw do obsłużenia`} onPress={() => router.push('/admin')}
           style={({ pressed }) => [styles.admin, { borderColor: c.line2, backgroundColor: pressed ? c.fill : c.surface }]}>
-          <View style={[styles.adminIcon, { backgroundColor: c.navy }]}><Icon name="key" color="#FFFFFF" size={22} /></View>
+          <View style={[styles.adminIcon, { backgroundColor: c.navy }]}><Icon name="key" color={brand.onNavy} size={22} /></View>
           <View style={{ flex: 1, gap: 2 }}>
             <Text variant="bodyStrong">Panel Budmat</Text>
             <Text variant="small" color="muted" numberOfLines={2}>
@@ -75,16 +85,16 @@ export default function StartScreen() {
         <View style={styles.memberCard} accessible accessibilityLabel={`Karta Razem więcej, ${profile?.companyName}, ${program ? pl.format(program.points) : ''} punktów`}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <View style={{ flex: 1, gap: 2 }}>
-              <Text variant="bodyStrong" style={{ color: '#FFFFFF' }} numberOfLines={1}>{profile?.companyName}</Text>
-              <Text variant="small" style={{ color: '#C9CEDD' }}>{profile?.fullName}</Text>
+              <Text variant="bodyStrong" style={{ color: brand.onNavy }} numberOfLines={1}>{profile?.companyName}</Text>
+              <Text variant="small" style={{ color: brand.onNavyMuted }}>{profile?.fullName}</Text>
             </View>
-            <Text variant="label" style={{ color: '#FF9AA2' }}>Razem więcej</Text>
+            <Text variant="label" style={{ color: brand.onNavyAccent }}>Razem więcej</Text>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space[2], marginTop: space[3] }}>
-            <Text style={{ color: '#FFFFFF', fontSize: 40, lineHeight: 44, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{program ? pl.format(program.points) : '…'}</Text>
-            <Text style={{ color: '#C9CEDD' }}>pkt</Text>
+            <Text style={{ color: brand.onNavy, fontSize: 40, lineHeight: 44, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{program ? pl.format(program.points) : '…'}</Text>
+            <Text style={{ color: brand.onNavyMuted }}>pkt</Text>
           </View>
-          {program?.lastAward ? <Text variant="small" style={{ color: '#C9CEDD' }}>+{pl.format(program.lastAward)} pkt w ostatnich 30 dniach</Text> : null}
+          {program?.lastAward ? <Text variant="small" style={{ color: brand.onNavyMuted }}>+{pl.format(program.lastAward)} pkt w ostatnich 30 dniach</Text> : null}
           <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[3] }}>
             <View style={{ flex: 1 }}><Button title="Pokaż kod QR" onPress={() => router.push('/card')} accessibilityHint="Kod do zeskanowania przy kasie w oddziale" /></View>
             <View style={{ flex: 1 }}><Button title="Nagrody" variant="onDark" onPress={() => router.push('/rewards')} /></View>
@@ -146,7 +156,7 @@ export default function StartScreen() {
 }
 
 const styles = StyleSheet.create({
-  memberCard: { backgroundColor: '#1B2142', borderRadius: 20, padding: space[5], gap: 2, shadowColor: '#05071A', shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 4 },
+  memberCard: { backgroundColor: brand.navyCard, borderRadius: 20, padding: space[5], gap: 2, shadowColor: brand.shadow, shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 4 },
   actions: { flexDirection: 'row', gap: space[2], paddingTop: space[1] },
   admin: { flexDirection: 'row', alignItems: 'center', gap: space[3], borderWidth: 1, borderRadius: 16, padding: space[4], minHeight: 72 },
   adminIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },

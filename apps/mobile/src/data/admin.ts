@@ -12,7 +12,7 @@ function fail(m?: string): { ok: false; error: string } {
   if (t.includes('podaj powód')) return { ok: false, error: 'Podaj powód.' };
   if (t.includes('datę ważności')) return { ok: false, error: 'Podaj datę ważności gwarancji.' };
   if (t.includes('już rozpatrzon') || t.includes('już zamknięta')) return { ok: false, error: 'Ta sprawa jest już zamknięta.' };
-  if (t.includes('network') || t.includes('fetch')) return { ok: false, error: 'Brak połączenia z internetem.' };
+  if (t.includes('network') || t.includes('fetch') || t.includes('abort')) return { ok: false, error: 'Brak połączenia z internetem. Sprawdź zasięg i spróbuj ponownie.' };
   return { ok: false, error: 'Coś poszło nie tak. Spróbuj ponownie.' };
 }
 const noDb: { ok: false; error: string } = { ok: false, error: 'Panel administratora działa po podłączeniu bazy (wersja demonstracyjna go nie obsługuje).' };

@@ -39,7 +39,7 @@ export function plError(message?: string) {
   if (m.includes('rate limit') || m.includes('too many')) return 'Za dużo prób. Odczekaj chwilę i spróbuj ponownie.';
   if (m.includes('już w programie')) return 'Twoje konto jest już w programie.';
   if (m.includes('duplicate key')) return 'Masz już wniosek w weryfikacji.';
-  if (m.includes('fetch') || m.includes('network')) return 'Brak połączenia z internetem.';
+  if (m.includes('fetch') || m.includes('abort') || m.includes('network')) return 'Brak połączenia z internetem.';
   return 'Coś poszło nie tak. Spróbuj ponownie.';
 }
 
@@ -78,8 +78,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const u = data.session?.user;
       if (u) loadRemote(u.id, u.email ?? ''); else setStatus('signedOut');
     });
-    const { data: sub } = sb.auth.onAuthStateChange((_e, session) => {
+    const { data: sub } = sb.auth.onAuthStateChange((event, session) => {
       const u = session?.user;
+      // Odświeżenie tokenu nie zmienia profilu: bez ponownego pobierania i przerysowania strony.
+      if (event === 'TOKEN_REFRESHED') return;
       if (u) loadRemote(u.id, u.email ?? '');
       else { setProfile(null); setApplication(null); setStatus('signedOut'); }
     });

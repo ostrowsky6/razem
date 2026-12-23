@@ -24,5 +24,5 @@ export async function saveAccountDetails(uid: string, d: AccountDetails): Promis
   });
   if (!error) return { ok: true };
   const t = error.message.toLowerCase();
-  return { ok: false, error: t.includes('network') || t.includes('fetch') ? 'Brak połączenia z internetem.' : t.includes('check constraint') ? 'Sprawdź poprawność pól.' : 'Nie udało się zapisać. Spróbuj ponownie.' };
+  return { ok: false, error: t.includes('network') || t.includes('fetch') || t.includes('abort') ? 'Brak połączenia z internetem. Sprawdź zasięg i spróbuj ponownie.' : t.includes('check constraint') ? 'Sprawdź poprawność pól.' : 'Nie udało się zapisać. Spróbuj ponownie.' };
 }

@@ -4,17 +4,18 @@ import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
 import { getOverview, type Overview } from '@/data/admin';
-import { BackHeader, Card, Notice, Screen, TaskRow, Text } from '@/ui';
+import { BackHeader, Card, ErrorState, Notice, Screen, TaskRow, Text } from '@/ui';
 
 export default function AdminHome() {
   const [o, setO] = useState<Overview | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  useFocusEffect(useCallback(() => { getOverview().then((r) => (r.ok ? setO(r.data) : setErr(r.error))); }, []));
+  const load = useCallback(() => getOverview().then((r) => (r.ok ? (setO(r.data), setErr(null)) : setErr(r.error))), []);
+  useFocusEffect(useCallback(() => { load(); }, [load]));
   const n = (v?: number) => (v ? String(v) : undefined);
   return (
-    <Screen edges={['top', 'bottom']}>
+    <Screen edges={['top', 'bottom']} onRefresh={load}>
       <BackHeader title="Panel Budmat" fallback="/" />
-      {err ? <Notice tone="bad">{err}</Notice> : null}
+      {err ? <ErrorState message={err} onRetry={load} /> : null}
       <View style={{ gap: space[2] }}>
         <Text variant="h3" accessibilityRole="header">Do obsłużenia</Text>
         <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>

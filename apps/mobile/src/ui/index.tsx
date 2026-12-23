@@ -1,8 +1,9 @@
-import { font, minTouch, radius, space, type ColorToken } from '@budmat/theme';
+import { brand, font, minTouch, radius, space, type ColorToken } from '@budmat/theme';
 import { router, useNavigation, type Href } from 'expo-router';
-import { type ReactNode } from 'react';
+import * as Haptics from 'expo-haptics';
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text as RNText, TextInput, View,
+  ActivityIndicator, Animated, Image, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text as RNText, TextInput, View,
   type PressableProps, type TextInputProps, type StyleProp, type TextProps, type TextStyle, type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -31,13 +32,83 @@ export function Text({ variant = 'body', color = 'ink', style, ...rest }: TextPr
 }
 
 /** Ekran z przewijaniem, bezpiecznymi marginesami i tłem motywu. */
-export function Screen({ children, scroll = true, padded = true, edges = ['top'] }: { children: ReactNode; scroll?: boolean; padded?: boolean; edges?: ('top' | 'bottom')[] }) {
+export function Screen({ children, scroll = true, padded = true, edges = ['top'], onRefresh }: {
+  children: ReactNode; scroll?: boolean; padded?: boolean; edges?: ('top' | 'bottom')[];
+  /** Odświeżanie przeciągnięciem w dół. Funkcja zwraca Promise, a kręciołek znika po jej zakończeniu. */
+  onRefresh?: () => Promise<unknown> | void;
+}) {
   const { c } = useTheme();
+  const [refreshing, setRefreshing] = useState(false);
+  const refresh = useCallback(async () => {
+    if (!onRefresh) return;
+    setRefreshing(true);
+    try { await onRefresh(); } finally { setRefreshing(false); }
+  }, [onRefresh]);
   const inner = <View style={[padded && styles.padded, { gap: space[3] }]}>{children}</View>;
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: c.bg }}>
-      {scroll ? <ScrollView contentContainerStyle={{ paddingBottom: space[8] }} keyboardShouldPersistTaps="handled">{inner}</ScrollView> : inner}
+      {scroll ? (
+        <ScrollView
+          contentContainerStyle={{ paddingBottom: space[8] }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          refreshControl={onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={c.accent} colors={[c.accent]} /> : undefined}>
+          {inner}
+        </ScrollView>
+      ) : inner}
     </SafeAreaView>
+  );
+}
+
+/** Lekka wibracja przy wyborze (iOS i Android). Bez efektu na webie. */
+export function tap() {
+  if (Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {});
+}
+
+/** Szkielet ładowania: kształt treści zamiast napisu „Wczytywanie…”. */
+export function Loading({ rows = 3, label = 'Wczytywanie' }: { rows?: number; label?: string }) {
+  const { c } = useTheme();
+  const pulse = useRef(new Animated.Value(0.55)).current;
+  useEffect(() => {
+    const a = Animated.loop(Animated.sequence([
+      Animated.timing(pulse, { toValue: 1, duration: 700, useNativeDriver: true }),
+      Animated.timing(pulse, { toValue: 0.55, duration: 700, useNativeDriver: true }),
+    ]));
+    a.start();
+    return () => a.stop();
+  }, [pulse]);
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} style={{ gap: space[3] }}>
+      {Array.from({ length: rows }, (_, i) => (
+        <Animated.View key={i} style={[styles.card, { backgroundColor: c.surface, borderColor: c.line, opacity: pulse, gap: space[2] }]}>
+          <View style={{ height: 12, width: '40%', borderRadius: 6, backgroundColor: c.fill2 }} />
+          <View style={{ height: 16, width: '85%', borderRadius: 8, backgroundColor: c.fill2 }} />
+          <View style={{ height: 16, width: '60%', borderRadius: 8, backgroundColor: c.fill2 }} />
+        </Animated.View>
+      ))}
+    </View>
+  );
+}
+
+/** Błąd z jasnym wyjściem: co się stało i przycisk „Spróbuj ponownie”. */
+export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  return (
+    <View style={{ gap: space[2] }}>
+      <Notice tone="bad" title="Nie udało się wczytać">{message}</Notice>
+      {onRetry ? <Button title="Spróbuj ponownie" variant="secondary" onPress={onRetry} /> : null}
+    </View>
+  );
+}
+
+/** Pusty stan z podpowiedzią, co zrobić dalej. */
+export function Empty({ title, text, action }: { title: string; text?: string; action?: { title: string; onPress: () => void } }) {
+  const { c } = useTheme();
+  return (
+    <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.line, alignItems: 'flex-start', gap: space[2] }]}>
+      <Text variant="bodyStrong">{title}</Text>
+      {text ? <Text color="muted">{text}</Text> : null}
+      {action ? <View style={{ alignSelf: 'stretch', marginTop: space[1] }}><Button title={action.title} variant="secondary" onPress={action.onPress} /></View> : null}
+    </View>
   );
 }
 
@@ -50,8 +121,8 @@ export function Button({ title, onPress, variant = 'primary', loading, disabled,
   const { c } = useTheme();
   // onDark: na stałym granatowym tle (karta punktów, hero) — biały obrys i tekst w obu motywach.
   const bg = variant === 'primary' ? c.accent : 'transparent';
-  const fg = variant === 'primary' ? c.onAccent : variant === 'danger' ? c.accentInk : variant === 'onDark' ? '#FFFFFF' : c.ink;
-  const border = variant === 'secondary' ? c.ink : variant === 'danger' ? c.accentInk : variant === 'onDark' ? '#FFFFFF' : 'transparent';
+  const fg = variant === 'primary' ? c.onAccent : variant === 'danger' ? c.accentInk : variant === 'onDark' ? brand.onNavy : c.ink;
+  const border = variant === 'secondary' ? c.ink : variant === 'danger' ? c.accentInk : variant === 'onDark' ? brand.onNavy : 'transparent';
   return (
     <Pressable
       accessibilityRole="button"
@@ -100,8 +171,8 @@ export function Segmented<T extends string>({ value, options, onChange, label }:
       {options.map((o) => {
         const on = o.value === value;
         return (
-          <Pressable key={o.value} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => onChange(o.value)} style={[styles.segItem, on && { backgroundColor: c.navy }]}>
-            <RNText style={{ fontSize: 14, fontWeight: '700', color: on ? '#FFFFFF' : c.ink2 }}>{o.label}</RNText>
+          <Pressable key={o.value} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => { if (!on) { tap(); onChange(o.value); } }} style={[styles.segItem, on && { backgroundColor: c.navy }]}>
+            <RNText style={{ fontSize: 14, fontWeight: '700', color: on ? brand.onNavy : c.ink2 }}>{o.label}</RNText>
           </Pressable>
         );
       })}
@@ -155,7 +226,7 @@ export function Checkbox({ checked, onChange, children, error }: { checked: bool
       <Pressable accessibilityRole="checkbox" accessibilityState={{ checked }} onPress={() => onChange(!checked)} hitSlop={6} style={styles.check}>
         <View style={[styles.box, { borderColor: error ? c.badInk : checked ? c.accent : c.line3, backgroundColor: checked ? c.accent : c.surface }]}>
           {checked ? (
-            <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"><Path d="M5 12l5 5 9-10" /></Svg>
+            <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={brand.onNavy} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round"><Path d="M5 12l5 5 9-10" /></Svg>
           ) : null}
         </View>
         <View style={{ flex: 1 }}>{children}</View>
@@ -196,7 +267,7 @@ export function QuickAction({ icon, label, href, badge }: { icon: IconName; labe
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={badge ? `${label}, ${badge}` : label}
-      onPress={() => router.push(href)}
+      onPress={() => { tap(); router.push(href); }}
       style={({ pressed }) => [styles.qa, { opacity: pressed ? 0.7 : 1 }]}>
       <View style={[styles.qaIcon, { backgroundColor: c.surface, borderColor: c.line }]}>
         <Icon name={icon} color={c.ink} size={26} />
@@ -259,10 +330,10 @@ const styles = StyleSheet.create({
   buttonText: { fontSize: 16, fontWeight: '700' },
   row: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space[3], borderBottomWidth: StyleSheet.hairlineWidth, paddingVertical: space[2] },
   badge: { fontSize: 12, fontWeight: '700', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, overflow: 'hidden' },
-  seg: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: radius.md },
-  segItem: { flex: 1, minHeight: 40, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  seg: { flexDirection: 'row', gap: 2, padding: 2, borderRadius: radius.md },
+  segItem: { flex: 1, minHeight: 44, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   input: { minHeight: 52, borderWidth: 1, borderRadius: 10, paddingHorizontal: 14, fontSize: 16 },
-  check: { flexDirection: 'row', gap: space[3], alignItems: 'flex-start', minHeight: 44, paddingVertical: 4 },
+  check: { flexDirection: 'row', gap: space[3], alignItems: 'flex-start', minHeight: 48, paddingVertical: 4 },
   box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   back: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: minTouch - 8, alignSelf: 'flex-start', marginLeft: -6 },
 });
