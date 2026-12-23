@@ -1,3 +1,4 @@
+import { invalidateProgram } from '@/data/useProgram';
 import { myCompanyId, myUserId, supabase } from '@/lib/supabase';
 
 /** Oddziały, karta wykonawcy, nagrody, zamówienia, reklamacje i gwarancje. Uprawnienia sprawdza baza (RLS). */
@@ -10,7 +11,7 @@ const fail = (m?: string): { ok: false; error: string } => {
   if (t.includes('dla firm')) return { ok: false, error: 'Nagrody są dla firm w programie Razem więcej.' };
   if (t.includes('row-level') || t.includes('permission')) return { ok: false, error: 'Nie masz uprawnień do tej czynności.' };
   if (t.includes('check constraint')) return { ok: false, error: 'Uzupełnij pola: opis musi mieć co najmniej 10 znaków.' };
-  if (t.includes('network') || t.includes('fetch')) return { ok: false, error: 'Brak połączenia z internetem.' };
+  if (t.includes('network') || t.includes('fetch') || t.includes('abort')) return { ok: false, error: 'Brak połączenia z internetem. Sprawdź zasięg i spróbuj ponownie.' };
   return { ok: false, error: 'Coś poszło nie tak. Spróbuj ponownie.' };
 };
 const day = (d: number) => new Date(Date.now() + d * 864e5).toISOString();
@@ -88,6 +89,7 @@ export async function redeemReward(reward: Reward): Promise<Res<null>> {
     return { ok: true, data: null };
   }
   const { error } = await supabase.rpc('redeem_reward', { p_reward: reward.id });
+  if (!error) invalidateProgram();
   return error ? fail(error.message) : { ok: true, data: null };
 }
 
@@ -181,5 +183,6 @@ export async function submitWarranty(input: { product: string; documentNo: strin
     filePath = up?.path ?? null;
   }
   const { error } = await supabase.from('warranties').insert({ company_id: c.id, submitted_by: me.id, product: input.product.trim(), document_no: input.documentNo.trim(), purchase_date: input.purchaseDate || null, file_path: filePath });
+  if (!error) invalidateProgram();
   return error ? fail(error.message) : { ok: true, data: null };
 }

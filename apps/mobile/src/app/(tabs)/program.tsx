@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { useProgram } from '@/data/useProgram';
-import { AppHeader, Badge, Button, Card, Notice, Screen, Text } from '@/ui';
+import { AppHeader, Badge, Button, Card, ErrorState, Loading, Notice, Screen, Text } from '@/ui';
 
 const pl = new Intl.NumberFormat('pl-PL');
 
@@ -38,17 +38,17 @@ function JoinCard() {
 export default function ProgramScreen() {
   const { profile } = useAuth();
   const member = !!profile?.companyName;
-  const { data, error } = useProgram(member);
+  const { data, error, reload } = useProgram(member);
   return (
-    <Screen>
+    <Screen onRefresh={member ? () => reload() : undefined}>
       <AppHeader />
       <Text variant="label" color="accentInk">Razem więcej</Text>
       <Text variant="h1" accessibilityRole="header">Program</Text>
       {member ? (
         <>
           <Text color="ink2">{profile!.companyName}</Text>
-          {error ? <Notice tone="bad">{error}</Notice> : null}
-          {!data && !error ? <Text color="muted" accessibilityLiveRegion="polite">Wczytywanie…</Text> : null}
+          {error && !data ? <ErrorState message={error} onRetry={() => reload()} /> : null}
+          {!data && !error ? <Loading /> : null}
           {data ? (
           <>
           <Card>

@@ -5,7 +5,7 @@ import { Alert, Linking, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { getUserDetails, listUsers, setUserBlocked, setUserRole, type AdminUser, type UserDetails } from '@/data/admin';
-import { BackHeader, Badge, Button, Card, ListRow, Notice, Screen, Text } from '@/ui';
+import { BackHeader, Badge, Button, Card, ListRow, Loading, Notice, Screen, Text } from '@/ui';
 
 const pl = new Intl.NumberFormat('pl-PL');
 const dt = (d: string | null) => (d ? new Date(d).toLocaleString('pl-PL', { dateStyle: 'medium', timeStyle: 'short' }) : 'nigdy');
@@ -22,7 +22,7 @@ export default function AdminUser() {
     setD(await getUserDetails(id));
   }, [id]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
-  if (!u) return <Screen><BackHeader title="Konto" fallback="/admin/users" /><Text color="muted">{msg?.text ?? 'Wczytywanie…'}</Text></Screen>;
+  if (!u) return <Screen><BackHeader title="Konto" fallback="/admin/users" />{msg ? <Notice tone="bad">{msg.text}</Notice> : <Loading rows={2} />}</Screen>;
   const me = u.id === profile?.id;
 
   function changeRole(role: Role) {
@@ -42,7 +42,7 @@ export default function AdminUser() {
   const address = d ? [d.street, [d.postal_code, d.city].filter(Boolean).join(' ')].filter(Boolean).join(', ') : '';
 
   return (
-    <Screen edges={['top', 'bottom']}>
+    <Screen edges={['top', 'bottom']} onRefresh={load}>
       <BackHeader title={u.full_name} fallback="/admin/users" />
       <View style={{ flexDirection: 'row', gap: space[2], flexWrap: 'wrap' }}>
         <Badge tone={u.role === 'admin' ? 'accent' : 'info'} text={roleLabel[u.role]} />

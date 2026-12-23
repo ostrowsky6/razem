@@ -6,7 +6,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 
 import { PhotoViewer } from '@/components/PhotoViewer';
 import { complaintFileUrls, listComplaints, updateComplaint, type AdminComplaint, type ComplaintStatus } from '@/data/admin';
-import { BackHeader, Badge, Button, Card, Notice, Screen, Segmented, Text, TextField } from '@/ui';
+import { BackHeader, Badge, Button, Card, Loading, Notice, Screen, Segmented, Text, TextField } from '@/ui';
 
 const label: Record<ComplaintStatus, string> = { new: 'Przyjęta', in_review: 'Rozpatrywana', accepted: 'Uznana', rejected: 'Nieuznana', resolved: 'Zakończona' };
 
@@ -14,14 +14,14 @@ export default function AdminComplaints() {
   const [open, setOpen] = useState(true);
   const [list, setList] = useState<AdminComplaint[] | null>(null);
   const [msg, setMsg] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
-  const load = useCallback(() => { setList(null); listComplaints(open).then((r) => (r.ok ? setList(r.data) : setMsg({ tone: 'bad', text: r.error }))); }, [open]);
+  const load = useCallback(() => { setList(null); return listComplaints(open).then((r) => (r.ok ? setList(r.data) : setMsg({ tone: 'bad', text: r.error }))); }, [open]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
   return (
-    <Screen edges={['top', 'bottom']}>
+    <Screen edges={['top', 'bottom']} onRefresh={load}>
       <BackHeader title="Reklamacje" fallback="/admin" />
       <Segmented<'open' | 'closed'> label="Widok" value={open ? 'open' : 'closed'} onChange={(v) => setOpen(v === 'open')} options={[{ value: 'open', label: 'Otwarte' }, { value: 'closed', label: 'Zamknięte' }]} />
       {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
-      {!list ? <Text color="muted">Wczytywanie…</Text> : list.length === 0 ? <Notice tone="ok">{open ? 'Brak otwartych reklamacji.' : 'Brak zamkniętych reklamacji.'}</Notice>
+      {!list ? <Loading /> : list.length === 0 ? <Notice tone="ok">{open ? 'Brak otwartych reklamacji.' : 'Brak zamkniętych reklamacji.'}</Notice>
         : list.map((x) => <ComplaintCard key={x.id} x={x} onDone={(m) => { setMsg(m); load(); }} />)}
     </Screen>
   );

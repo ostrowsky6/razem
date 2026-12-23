@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import { Alert, View } from 'react-native';
 
 import { listRedemptions, setRedemption, type AdminRedemption } from '@/data/admin';
-import { BackHeader, Badge, Button, Card, Notice, Screen, Segmented, Text, TextField } from '@/ui';
+import { BackHeader, Badge, Button, Card, Loading, Notice, Screen, Segmented, Text, TextField } from '@/ui';
 
 const pl = new Intl.NumberFormat('pl-PL');
 const label: Record<AdminRedemption['status'], [string, 'warn' | 'info' | 'ok' | 'bad']> = {
@@ -16,7 +16,7 @@ export default function AdminRewards() {
   const [list, setList] = useState<AdminRedemption[] | null>(null);
   const [note, setNote] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
-  const load = useCallback(() => { setList(null); listRedemptions(open).then((r) => (r.ok ? setList(r.data) : setMsg({ tone: 'bad', text: r.error }))); }, [open]);
+  const load = useCallback(() => { setList(null); return listRedemptions(open).then((r) => (r.ok ? setList(r.data) : setMsg({ tone: 'bad', text: r.error }))); }, [open]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
   async function go(x: AdminRedemption, status: AdminRedemption['status']) {
@@ -30,11 +30,11 @@ export default function AdminRewards() {
   }
 
   return (
-    <Screen edges={['top', 'bottom']}>
+    <Screen edges={['top', 'bottom']} onRefresh={load}>
       <BackHeader title="Nagrody" fallback="/admin" />
       <Segmented<'open' | 'closed'> label="Widok" value={open ? 'open' : 'closed'} onChange={(v) => setOpen(v === 'open')} options={[{ value: 'open', label: 'Do realizacji' }, { value: 'closed', label: 'Zamknięte' }]} />
       {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
-      {!list ? <Text color="muted">Wczytywanie…</Text> : list.length === 0 ? <Notice tone="ok">{open ? 'Brak nagród do przygotowania.' : 'Brak zamkniętych wymian.'}</Notice> : list.map((x) => (
+      {!list ? <Loading /> : list.length === 0 ? <Notice tone="ok">{open ? 'Brak nagród do przygotowania.' : 'Brak zamkniętych wymian.'}</Notice> : list.map((x) => (
         <Card key={x.id}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space[2], alignItems: 'center' }}>
             <Text variant="h3" style={{ flex: 1 }}>{x.reward_title}</Text>

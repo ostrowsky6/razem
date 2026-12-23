@@ -43,7 +43,7 @@ const plErr = (m?: string) => {
   if (t.includes('row-level') || t.includes('permission')) return 'Nie masz uprawnień do tej czynności.';
   if (t.includes('duplicate') && t.includes('report')) return 'Ten wpis już zgłosiłeś.';
   if (t.includes('check constraint') && t.includes('body')) return 'Wpis jest za krótki albo za długi.';
-  if (t.includes('network') || t.includes('fetch')) return 'Brak połączenia z internetem.';
+  if (t.includes('network') || t.includes('fetch') || t.includes('abort')) return 'Brak połączenia z internetem. Sprawdź zasięg i spróbuj ponownie.';
   return 'Coś poszło nie tak. Spróbuj ponownie.';
 };
 

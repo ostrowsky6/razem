@@ -1,6 +1,6 @@
 'use client';
 import { budmatFacts, countdown, plural } from '@budmat/core';
-import { useEffect, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 
 import { useAuth } from '@/components/AuthProvider';
 import { ButtonLink, Card, Container, Kicker } from '@/components/ui';
@@ -21,13 +21,31 @@ function Fact({ kind, label, value }: { kind: keyof typeof icon; label: string; 
   );
 }
 
+/** Licznik jako osobny komponent: co sekundę przerysowuje się tylko on, a nie cała strona. */
+const Countdown = memo(function Countdown({ startsAt }: { startsAt: string | null }) {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => { setNow(Date.now()); const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  const left = now ? countdown(startsAt, now) : null;
+  if (!left) return null;
+  const cells: [number, string, number][] = [
+    [left.days, plural(left.days, 'dzień', 'dni', 'dni'), 1], [left.hours, plural(left.hours, 'godzina', 'godziny', 'godzin'), 1], [left.minutes, 'min', 2], [left.seconds, 's', 2],
+  ];
+  return (
+    <div role="timer" aria-label={`Do konferencji zostało ${left.days} ${cells[0][1]} i ${left.hours} ${cells[1][1]}`} className="flex gap-3">
+      {cells.map(([n, l, pad]) => (
+        <div key={l} aria-hidden className="flex w-24 flex-col items-center rounded-2xl border border-white/15 bg-white/10 py-3">
+          <b className="text-4xl font-extrabold tabular-nums">{String(n).padStart(pad, '0')}</b>
+          <span className="text-sm text-[#C9CEDD]">{l}</span>
+        </div>
+      ))}
+    </div>
+  );
+});
+
 export function ConferenceView() {
   const { status, profile } = useAuth();
   const [e, setE] = useState<EventData>(demoEvent);
   useEffect(() => { getEvent().then(setE); }, []);
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => { setNow(Date.now()); const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
-  const left = now ? countdown(e.startsAt, now) : null;
   const [open, setOpen] = useState<number | null>(0);
   const member = !!profile?.companyName;
 
@@ -42,16 +60,7 @@ export function ConferenceView() {
               <span className="font-light">Razem</span><br /><span className="font-black">więcej.</span>
             </h1>
             <p className="max-w-[600px] text-xl leading-relaxed text-[#D5D9E8]">Konferencja Budmat 2027. {e.description}</p>
-            {left ? (
-              <div role="timer" aria-label={`Do konferencji zostało ${left.days} dni, ${left.hours} godzin, ${left.minutes} minut`} className="flex gap-3">
-                {[[left.days, plural(left.days, 'dzień', 'dni', 'dni')], [left.hours, plural(left.hours, 'godzina', 'godziny', 'godzin')], [left.minutes, 'min'], [left.seconds, 's']].map(([n, l]) => (
-                  <div key={String(l)} className="flex w-24 flex-col items-center rounded-2xl border border-white/15 bg-white/10 py-3">
-                    <b className="text-4xl font-extrabold tabular-nums">{String(n).padStart(l === 'min' || l === 's' ? 2 : 1, '0')}</b>
-                    <span className="text-sm text-[#C9CEDD]">{l}</span>
-                  </div>
-                ))}
-              </div>
-            ) : null}
+            <Countdown startsAt={e.startsAt} />
             <div className="flex flex-wrap gap-8">
               <Fact kind="date" label="Termin" value={e.date} />
               <Fact kind="place" label="Miejsce" value={e.venue} />

@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { normalizeNip, type SignUpInput } from '@budmat/core';
 import type { Role } from '@budmat/theme';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { urls } from '@/lib/config';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
@@ -54,7 +54,7 @@ function plError(message: string | undefined): string {
   if (m.includes('rate limit') || m.includes('too many')) return 'Za dużo prób. Odczekaj chwilę i spróbuj ponownie.';
   if (m.includes('już w programie') || m.includes('zaloguj')) return message!;
   if (m.includes('duplicate key') && m.includes('pending')) return 'Masz już wniosek w weryfikacji.';
-  if (m.includes('network') || m.includes('fetch')) return 'Brak połączenia z internetem.';
+  if (m.includes('network') || m.includes('fetch') || m.includes('abort')) return 'Brak połączenia z internetem. Sprawdź zasięg i spróbuj ponownie.';
   return 'Coś poszło nie tak. Spróbuj ponownie.';
 }
 
@@ -78,18 +78,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [application, setApplication] = useState<Application>(null);
   const [marketing, setMarketingState] = useState(false);
 
-  const loadRemote = useCallback(async (uid: string, email: string) => {
+  const loaded = useRef<string | null>(null);
+  const loadRemote = useCallback(async (uid: string, email: string, attempt = 0): Promise<void> => {
     if (!supabase) return;
-    const { data: p } = await supabase.from('profiles').select('full_name, role, companies(name)').eq('id', uid).maybeSingle();
-    const { data: a } = await supabase
-      .from('program_applications').select('status, company_name, nip').eq('user_id', uid)
-      .order('created_at', { ascending: false }).limit(1).maybeSingle();
-    const rel = p?.companies as unknown as { name: string } | { name: string }[] | null | undefined;
+    // Trzy zapytania naraz zamiast po kolei.
+    const [p, a, cs] = await Promise.all([
+      supabase.from('profiles').select('full_name, role, companies(name)').eq('id', uid).maybeSingle(),
+      supabase.from('program_applications').select('status, company_name, nip').eq('user_id', uid).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+      supabase.from('consents').select('marketing').eq('user_id', uid).maybeSingle(),
+    ]);
+    if (p.error) {
+      // Słaby zasięg: spróbuj jeszcze dwa razy; nigdy nie zgaduj roli z pustej odpowiedzi.
+      if (attempt < 2) { await new Promise((r) => setTimeout(r, 1500)); return loadRemote(uid, email, attempt + 1); }
+      if (loaded.current === uid) return;
+    }
+    const rel = p.data?.companies as unknown as { name: string } | { name: string }[] | null | undefined;
     const company = (Array.isArray(rel) ? rel[0]?.name : rel?.name) ?? null;
-    setProfile({ id: uid, email, fullName: p?.full_name ?? email, role: (p?.role as Role) ?? 'klient', companyName: company });
-    setApplication(a ? { status: a.status, companyName: a.company_name, nip: a.nip } : null);
-    const { data: cs } = await supabase.from('consents').select('marketing').eq('user_id', uid).maybeSingle();
-    setMarketingState(!!cs?.marketing);
+    const next: Profile = { id: uid, email, fullName: p.data?.full_name ?? email, role: (p.data?.role as Role) ?? 'klient', companyName: company };
+    // Ten sam profil = bez przerysowania całej aplikacji.
+    setProfile((cur) => (cur && JSON.stringify(cur) === JSON.stringify(next) ? cur : next));
+    const app = a.data ? { status: a.data.status, companyName: a.data.company_name, nip: a.data.nip } : null;
+    setApplication((cur) => (JSON.stringify(cur) === JSON.stringify(app) ? cur : app));
+    setMarketingState(!!cs.data?.marketing);
+    loaded.current = uid;
     setStatus('signedIn');
   }, []);
 
@@ -110,10 +121,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (u) loadRemote(u.id, u.email ?? '');
       else setStatus('signedOut');
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       const u = session?.user;
+      // Odświeżenie tokenu (co godzinę, po powrocie do aplikacji) nie zmienia profilu: bez ponownego pobierania.
+      if (event === 'TOKEN_REFRESHED' && u && loaded.current === u.id) return;
       if (u) loadRemote(u.id, u.email ?? '');
       else {
+        loaded.current = null;
         setProfile(null);
         setApplication(null);
         setStatus('signedOut');

@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { getMemberCard } from '@/data/loyalty';
-import { BackHeader, Card, Notice, Screen, Text } from '@/ui';
+import { BackHeader, Card, Loading, Notice, Screen, Text } from '@/ui';
 
 /** Karta wykonawcy: kod firmy do zeskanowania przy kasie w oddziale Budmat. */
 export default function MemberCardScreen() {
@@ -13,7 +13,7 @@ export default function MemberCardScreen() {
   return (
     <Screen edges={['top', 'bottom']}>
       <BackHeader title="Karta wykonawcy" fallback="/" />
-      {card === undefined ? <Text color="muted">Wczytywanie…</Text> : null}
+      {card === undefined ? <Loading /> : null}
       {card === null ? <Notice tone="info">Karta jest dla firm w programie Razem więcej.</Notice> : null}
       {card ? (
         <>

@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
 import { decideApplication, listApplications, type Application } from '@/data/admin';
-import { BackHeader, Button, Card, Notice, Screen, Text, TextField } from '@/ui';
+import { BackHeader, Button, Card, Loading, Notice, Screen, Text, TextField } from '@/ui';
 
 export default function AdminApplications() {
   const [list, setList] = useState<Application[] | null>(null);
@@ -19,11 +19,11 @@ export default function AdminApplications() {
     load();
   }
   return (
-    <Screen edges={['top', 'bottom']}>
+    <Screen edges={['top', 'bottom']} onRefresh={load}>
       <BackHeader title="Wnioski do programu" fallback="/admin" />
       <Text color="ink2">Sprawdź NIP w rejestrze (CEIDG lub KRS) przed zatwierdzeniem.</Text>
       {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
-      {!list ? <Text color="muted">Wczytywanie…</Text> : list.length === 0 ? <Notice tone="ok">Brak wniosków do rozpatrzenia.</Notice> : list.map((a) => (
+      {!list ? <Loading /> : list.length === 0 ? <Notice tone="ok">Brak wniosków do rozpatrzenia.</Notice> : list.map((a) => (
         <Card key={a.id}>
           <Text variant="h3">{a.company_name}</Text>
           <Text color="ink2" style={{ fontVariant: ['tabular-nums'] }}>NIP {a.nip}</Text>

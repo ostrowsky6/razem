@@ -7,7 +7,7 @@ import { Linking, Pressable, View } from 'react-native';
 import { PhotoViewer } from '@/components/PhotoViewer';
 import { decideWarranty, listWarranties, warrantyFileUrl, type AdminWarranty } from '@/data/admin';
 import { useTheme } from '@/theme/ThemeProvider';
-import { BackHeader, Badge, Button, Card, Icon, Notice, Screen, Segmented, Text, TextField } from '@/ui';
+import { BackHeader, Badge, Button, Card, Icon, Loading, Notice, Screen, Segmented, Text, TextField } from '@/ui';
 
 const plDate = (d: string | null) => (d ? new Date(d).toLocaleDateString('pl-PL') : '—');
 const plusYears = (from: string | null, y: number) => { const d = from ? new Date(from) : new Date(); d.setFullYear(d.getFullYear() + y); return d.toISOString().slice(0, 10); };
@@ -16,14 +16,14 @@ export default function AdminWarranties() {
   const [tab, setTab] = useState<'pending' | 'done'>('pending');
   const [list, setList] = useState<AdminWarranty[] | null>(null);
   const [msg, setMsg] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
-  const load = useCallback(() => { setList(null); listWarranties(tab).then((r) => (r.ok ? setList(r.data) : setMsg({ tone: 'bad', text: r.error }))); }, [tab]);
+  const load = useCallback(() => { setList(null); return listWarranties(tab).then((r) => (r.ok ? setList(r.data) : setMsg({ tone: 'bad', text: r.error }))); }, [tab]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
   return (
-    <Screen edges={['top', 'bottom']}>
+    <Screen edges={['top', 'bottom']} onRefresh={load}>
       <BackHeader title="Gwarancje" fallback="/admin" />
       <Segmented<'pending' | 'done'> label="Widok" value={tab} onChange={setTab} options={[{ value: 'pending', label: 'Do weryfikacji' }, { value: 'done', label: 'Rozpatrzone' }]} />
       {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
-      {!list ? <Text color="muted">Wczytywanie…</Text> : list.length === 0 ? <Notice tone="ok">{tab === 'pending' ? 'Brak gwarancji do sprawdzenia.' : 'Brak rozpatrzonych gwarancji.'}</Notice>
+      {!list ? <Loading /> : list.length === 0 ? <Notice tone="ok">{tab === 'pending' ? 'Brak gwarancji do sprawdzenia.' : 'Brak rozpatrzonych gwarancji.'}</Notice>
         : list.map((w) => <WarrantyCard key={w.id} w={w} onDone={(t) => { setMsg(t); load(); }} />)}
     </Screen>
   );

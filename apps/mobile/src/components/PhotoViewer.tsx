@@ -27,7 +27,7 @@ export function PhotoViewer({ urls, index, onClose }: { urls: string[]; index: n
           renderItem={({ item, index: i }) => (
             <ScrollView style={{ width, height }} contentContainerStyle={{ width, height }} maximumZoomScale={4} minimumZoomScale={1} centerContent
               showsHorizontalScrollIndicator={false} showsVerticalScrollIndicator={false}>
-              <Image source={{ uri: item }} style={{ width, height }} contentFit="contain" accessibilityLabel={`Zdjęcie ${i + 1} z ${urls.length}`} />
+              <Image source={{ uri: item }} style={{ width, height }} contentFit="contain" cachePolicy="memory-disk" accessibilityLabel={`Zdjęcie ${i + 1} z ${urls.length}`} />
             </ScrollView>
           )}
         />

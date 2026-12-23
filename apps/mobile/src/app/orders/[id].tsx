@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { listOrders, orderStatusLabel, orderSteps, type Order } from '@/data/loyalty';
-import { BackHeader, Badge, Button, Card, Screen, Text } from '@/ui';
+import { BackHeader, Badge, Button, Card, Loading, Screen, Text } from '@/ui';
 import { useTheme } from '@/theme/ThemeProvider';
 
 export default function OrderScreen() {
@@ -13,7 +13,7 @@ export default function OrderScreen() {
   const [o, setO] = useState<Order | null>(null);
   useEffect(() => { listOrders().then((r) => r.ok && setO(r.data.find((x) => x.id === id) ?? null)); }, [id]);
 
-  if (!o) return <Screen edges={['top', 'bottom']}><BackHeader title="Zamówienie" fallback="/orders" /><Text color="muted">Wczytywanie…</Text></Screen>;
+  if (!o) return <Screen edges={['top', 'bottom']}><BackHeader title="Zamówienie" fallback="/orders" /><Loading /></Screen>;
   const stepIndex = Math.max(orderSteps.indexOf(o.status === 'ready' ? 'shipping' : o.status), 0);
 
   return (

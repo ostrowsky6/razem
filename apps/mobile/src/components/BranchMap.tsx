@@ -1,3 +1,4 @@
+import { palette } from '@budmat/theme';
 import MapView, { Marker } from 'react-native-maps';
 
 import type { Branch } from '@/data/loyalty';
@@ -17,7 +18,7 @@ export function BranchMap({ branches, selected, onSelect }: { branches: Branch[]
           coordinate={{ latitude: b.lat!, longitude: b.lng! }}
           title={b.city}
           description={b.address}
-          pinColor={selected === b.id ? '#1B2142' : '#B3141F'}
+          pinColor={selected === b.id ? palette.navy : palette.red}
           onPress={() => onSelect(b.id)}
         />
       ))}

@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
 import { addPoints, getCompany, renameCompany, type CompanyFull } from '@/data/admin';
-import { BackHeader, Button, Card, Notice, Screen, Segmented, Text, TextField } from '@/ui';
+import { BackHeader, Button, Card, Loading, Notice, Screen, Segmented, Text, TextField } from '@/ui';
 
 const pl = new Intl.NumberFormat('pl-PL');
 
@@ -22,7 +22,7 @@ export default function AdminCompany() {
     if (r.ok) { setCo(r.data); setName(r.data.name); } else setMsg({ tone: 'bad', text: r.error });
   }, [id]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
-  if (!co) return <Screen><BackHeader title="Firma" fallback="/admin/users" /><Text color="muted">{msg?.text ?? 'Wczytywanie…'}</Text></Screen>;
+  if (!co) return <Screen><BackHeader title="Firma" fallback="/admin/users" />{msg ? <Notice tone="bad">{msg.text}</Notice> : <Loading rows={2} />}</Screen>;
 
   async function savePoints() {
     const n = Number(amount.replace(/\s/g, ''));
@@ -40,7 +40,7 @@ export default function AdminCompany() {
   }
 
   return (
-    <Screen edges={['top', 'bottom']}>
+    <Screen edges={['top', 'bottom']} onRefresh={load}>
       <BackHeader title={co.name} fallback="/admin/users" />
       <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space[2] }}>
         <Text style={{ fontSize: 40, lineHeight: 44, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{pl.format(co.points)}</Text>

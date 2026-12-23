@@ -5,7 +5,7 @@ import { View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { listAllQuestions, listReports, moderate, setQuestionHidden, type AdminQuestion, type AdminReport } from '@/data/admin';
-import { BackHeader, Badge, Button, Card, Notice, Screen, Segmented, Text } from '@/ui';
+import { BackHeader, Badge, Button, Card, Loading, Notice, Screen, Segmented, Text } from '@/ui';
 
 const reason: Record<AdminReport['reason'], string> = { spam: 'Spam lub reklama', offensive: 'Obraźliwe treści', false_info: 'Nieprawdziwe informacje', privacy: 'Dane osobowe', other: 'Inny powód' };
 
@@ -16,8 +16,8 @@ export default function AdminCommunity() {
   const [qs, setQs] = useState<AdminQuestion[] | null>(null);
   const [msg, setMsg] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
   const load = useCallback(() => {
-    if (tab === 'reports') listReports().then((r) => (r.ok ? setReports(r.data) : setMsg({ tone: 'bad', text: r.error })));
-    else listAllQuestions().then((r) => (r.ok ? setQs(r.data) : setMsg({ tone: 'bad', text: r.error })));
+    if (tab === 'reports') return listReports().then((r) => (r.ok ? setReports(r.data) : setMsg({ tone: 'bad', text: r.error })));
+    return listAllQuestions().then((r) => (r.ok ? setQs(r.data) : setMsg({ tone: 'bad', text: r.error })));
   }, [tab]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -33,12 +33,12 @@ export default function AdminCommunity() {
   }
 
   return (
-    <Screen edges={['top', 'bottom']}>
+    <Screen edges={['top', 'bottom']} onRefresh={load}>
       <BackHeader title="Społeczność" fallback="/admin" />
       <Segmented<'reports' | 'all'> label="Widok" value={tab} onChange={setTab} options={[{ value: 'reports', label: 'Zgłoszenia' }, { value: 'all', label: 'Wszystkie pytania' }]} />
       {msg ? <Notice tone={msg.tone}>{msg.text}</Notice> : null}
       {tab === 'reports' ? (
-        !reports ? <Text color="muted">Wczytywanie…</Text> : reports.length === 0 ? <Notice tone="ok">Brak nowych zgłoszeń.</Notice> : reports.map((r) => {
+        !reports ? <Loading /> : reports.length === 0 ? <Notice tone="ok">Brak nowych zgłoszeń.</Notice> : reports.map((r) => {
           const e = r.answer ?? r.question;
           return (
             <Card key={r.id}>
@@ -57,7 +57,7 @@ export default function AdminCommunity() {
           );
         })
       ) : (
-        !qs ? <Text color="muted">Wczytywanie…</Text> : qs.length === 0 ? <Notice tone="info">Brak pytań.</Notice> : qs.map((q) => (
+        !qs ? <Loading /> : qs.length === 0 ? <Notice tone="info">Brak pytań.</Notice> : qs.map((q) => (
           <Card key={q.id}>
             <View style={{ flexDirection: 'row', gap: space[2], flexWrap: 'wrap' }}>
               <Badge tone="info" text={`${q.answers?.[0]?.count ?? 0} odp.`} />

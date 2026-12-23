@@ -1,18 +1,19 @@
 import { space } from '@budmat/theme';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Image, Pressable, View } from 'react-native';
+import { Image } from 'expo-image';
+import { Alert, Pressable, View } from 'react-native';
 
 import { PhotoViewer } from '@/components/PhotoViewer';
 import { useAuth } from '@/auth/AuthProvider';
 import { answerQuestion, blockUser, canAnswer, communityRoleLabel, deleteEntry, getQuestion, timeAgo, type Entry, type QuestionDetail } from '@/data/community';
-import { BackHeader, Badge, Button, Card, Notice, Screen, Text, TextField } from '@/ui';
+import { BackHeader, Badge, Button, Card, Loading, Notice, Screen, Text, TextField } from '@/ui';
 
 function EntryActions({ entry, kind, questionId, onChanged }: { entry: Entry; kind: 'question' | 'answer'; questionId: string; onChanged: (deleted?: boolean) => void }) {
   const { profile } = useAuth();
   const mine = !!profile && entry.authorId === profile.id;
   const link = (label: string, onPress: () => void, danger?: boolean) => (
-    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} style={{ minHeight: 44, justifyContent: 'center', paddingRight: space[4] }}>
+    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} style={{ minHeight: 48, justifyContent: 'center', paddingRight: space[4] }}>
       <Text variant="small" color={danger ? 'badInk' : 'link'} style={{ fontWeight: '600' }}>{label}</Text>
     </Pressable>
   );
@@ -67,10 +68,10 @@ export default function QuestionScreen() {
   }
 
   return (
-    <Screen edges={['top', 'bottom']}>
+    <Screen edges={['top', 'bottom']} onRefresh={load}>
       <BackHeader title="Pytanie" fallback="/community" />
       {error ? <Notice tone="bad">{error}</Notice> : null}
-      {!q && !error ? <Text color="muted">Wczytywanie…</Text> : null}
+      {!q && !error ? <Loading /> : null}
       {q ? (
         <>
           <Card>
@@ -81,7 +82,7 @@ export default function QuestionScreen() {
               <View style={{ flexDirection: 'row', gap: space[2], flexWrap: 'wrap' }}>
                 {q.photoUrls.map((u, i) => (
                   <Pressable key={u} accessibilityRole="imagebutton" accessibilityLabel={`Zdjęcie ${i + 1} do pytania, otwórz na pełnym ekranie`} onPress={() => setViewer(i)}>
-                    <Image source={{ uri: u }} style={{ width: 104, height: 104, borderRadius: 10 }} />
+                    <Image source={{ uri: u, cacheKey: q.photoPaths[i] }} style={{ width: 104, height: 104, borderRadius: 10 }} contentFit="cover" cachePolicy="memory-disk" transition={150} recyclingKey={q.photoPaths[i]} />
                   </Pressable>
                 ))}
               </View>
