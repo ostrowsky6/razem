@@ -26,8 +26,8 @@ Na później: Społeczność, urlopy i panel dyrektora, panel administratora. Sc
 - **Komponenty wspólne** (`apps/mobile/src/ui`): Text, Screen, Card, Button, ListRow, Badge, Segmented, BackHeader. Nowy ekran składa się z nich, nie z luźnych stylów.
 - **Teksty po polsku, wielka litera tylko na początku** („Dołącz do programu”, nie „Dołącz Do Programu”). Rola to „Wykonawca” (nie „Wykonawca / dekarz”).
 - **Dostępność:** obszar dotyku min. 48, `accessibilityRole` i etykiety na przyciskach i polach, nagłówki z `accessibilityRole="header"`, kontrast AA w obu motywach.
-- **Bezpieczeństwo:** uprawnienia sprawdza baza (RLS i triggery w `supabase/migrations`), nigdy tylko UI. Każda nowa tabela ma `enable row level security` i polityki. Klucz `service_role` nigdy w aplikacji.
-- **Zmiany w bazie** tylko nową migracją w `supabase/migrations/` (nie edytuj już wdrożonych). Do każdej reguły dostępu dopisz test w `supabase/tests/rls.test.mjs`.
+- **Bezpieczeństwo:** uprawnienia sprawdza baza (RLS i triggery w `supabase/migrations`), nigdy tylko UI. Każda nowa tabela ma `enable row level security`, polityki **i jawne `grant`** dla `anon`/`authenticated`/`service_role` w tej samej migracji (projekt Supabase nie nadaje ich automatycznie; wzór: `20261223030000_api_grants.sql`). Nowe funkcje `security definer`: `revoke execute ... from public, anon` i `grant` tylko tym, którzy mają je wołać. Bez widoków z `security_invoker = false`. Klucz `service_role` nigdy w aplikacji.
+- **Zmiany w bazie** tylko nową migracją w `supabase/migrations/` (nie edytuj już wdrożonych). Projekt testowy Supabase „Razem” (`guakrtllxuhbbdckjeqj`, eu-west-1) jest połączony z GitHubem: migracje z `main` wdrażają się same. Po zmianie sprawdź ostrzeżenia w Supabase (Advisors). Do każdej reguły dostępu dopisz test w `supabase/tests/rls.test.mjs`.
 - **Pakiety w aplikacji mobilnej:** wersje zgodne z SDK z `node_modules/expo/bundledNativeModules.json` (lub `npx @expo/agent-cli install` tam, gdzie jest sieć).
 - Brak kluczy Supabase w `.env` = tryb demonstracyjny z danymi z `src/data/demo.ts` / `src/lib/demo.ts`. Aplikacja musi działać w obu trybach.
 

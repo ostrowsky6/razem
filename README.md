@@ -48,3 +48,17 @@ Zasady pracy nad kodem: [CLAUDE.md](CLAUDE.md).
 - Wnioski zatwierdza administrator funkcją `decide_program_application` (tworzy firmę i nadaje rolę Wykonawca).
 - Usuwanie konta: funkcja `supabase/functions/delete-account`. Wdrożenie: `supabase functions deploy delete-account`. Klucz `service_role` jest dostępny tylko po stronie serwera.
 - Bez kluczy Supabase aplikacja działa w trybie demonstracyjnym: konto i wniosek zapisują się lokalnie na urządzeniu.
+
+## Projekt testowy Supabase
+
+- Nazwa: Razem, region eu-west-1 (Irlandia), plan darmowy.
+- Skopiuj do `apps/mobile/.env` i `apps/web/.env.local` (klucz publiczny, bezpieczny w aplikacji):
+
+```
+EXPO_PUBLIC_SUPABASE_URL=https://guakrtllxuhbbdckjeqj.supabase.co
+EXPO_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_pJGcYEVILSO9kqmw8jn7sQ_raszp_Mu
+NEXT_PUBLIC_SUPABASE_URL=https://guakrtllxuhbbdckjeqj.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_pJGcYEVILSO9kqmw8jn7sQ_raszp_Mu
+```
+
+- Konto recenzenta istnieje (`recenzja@budmat.com`); hasło trzyma właściciel projektu, nie repozytorium.

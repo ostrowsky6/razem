@@ -12,12 +12,14 @@ create schema storage; create table storage.buckets(id text primary key,name tex
 create table storage.objects(id uuid default gen_random_uuid(), bucket_id text, name text);
 alter table storage.objects enable row level security;
 create function storage.foldername(name text) returns text[] language sql as $$ select string_to_array(name,'/') $$;
-grant usage on schema public, auth, storage to authenticated; `;
+grant usage on schema public, auth, storage to anon, authenticated;
+-- jak w nowych projektach Supabase: brak automatycznych uprawnień, wszystko nadają migracje
+create role service_role;
+alter default privileges in schema public revoke execute on functions from public; `;
 await db.exec(stub);
 await db.exec(fs.readFileSync(root + 'migrations/20261223000000_init.sql','utf8'));
 for (const f of fs.readdirSync(root + 'migrations').filter(f=>f.endsWith('.sql')).sort().slice(1)) await db.exec(fs.readFileSync(root + 'migrations/' + f,'utf8'));
 await db.exec(fs.readFileSync(root + 'seed.sql','utf8'));
-await db.exec(`grant execute on all functions in schema public to authenticated; grant select,insert,update,delete on all tables in schema public to authenticated; grant usage on all sequences in schema public to authenticated;`);
 const U={admin:'00000000-0000-0000-0000-0000000000a1',dyr:'00000000-0000-0000-0000-0000000000d1',prac:'00000000-0000-0000-0000-0000000000b1',obcy:'00000000-0000-0000-0000-0000000000c1'};
 for (const [k,id] of Object.entries(U)) await db.query(`insert into auth.users(id,email,raw_user_meta_data) values($1,$2,$3)`,[id,k+'@test.pl',JSON.stringify({full_name:'Test '+k})]);
 await db.exec(`insert into companies(id,name) values ('00000000-0000-0000-0000-00000000c0a1','Firma Kowalski'),('00000000-0000-0000-0000-00000000c0b2','Inna firma');
@@ -81,5 +83,12 @@ await db.exec(readFileSync(new URL('../review/review-account.sql', import.meta.u
 r=await as(RV,`select c.points, (select count(*)::int from warranties) w from companies c`); ok('konto recenzenta widzi firmę, punkty i gwarancje', r.rows?.[0]?.points===1240 && r.rows[0].w===3);
 await db.exec(readFileSync(new URL('../review/review-account.sql', import.meta.url),'utf8'));
 r=await as(RV,`select count(*)::int n from warranties`); ok('skrypt recenzenta można uruchomić ponownie', r.rows?.[0]?.n===3);
+
+// ---------- porządki bezpieczeństwa ----------
+await db.exec(`set role anon; select set_config('request.jwt.claim.sub','',false);`);
+r=await db.query(`select apply_to_program('X','9876543210')`).catch(e=>({error:e.message})); ok('niezalogowany nie wywoła apply_to_program', !!r.error);
+r=await db.query(`select count(*) from profiles`).catch(e=>({error:e.message})); ok('niezalogowany nie widzi profili', !!r.error || r.rows?.[0]?.count==0);
+await db.exec('reset role');
+r=await db.query(`select to_regclass('public.public_profiles') v`); ok('nie ma widoku omijającego RLS', r.rows[0].v===null);
 
 if (failed) { console.error(`\n${failed} test(ów) nie przeszło`); process.exit(1); } else console.log('\nWszystkie testy bazy przeszły.');

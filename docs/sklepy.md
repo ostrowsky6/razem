@@ -23,7 +23,7 @@ Lista tego, co aplikacja już spełnia, co trzeba ustawić przy kontach i co wpi
 
 ## Zanim wyślesz do recenzji
 
-1. **Supabase (produkcja)**: projekt w regionie UE (Frankfurt). Klucze do `.env`: `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_…` dla webu.
+1. **Supabase (produkcja)**: projekt w regionie UE (test: eu-west-1 Irlandia) na planie Pro: darmowy usypia się po tygodniu bez ruchu i nie ma kopii zapasowych. Na Pro włącz ochronę przed wyciekniętymi hasłami (Authentication → Policies). Klucze do `.env`: `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_…` dla webu.
 2. **Migracje**: `supabase db push`, potem `supabase/seed.sql` z prawdziwą agendą.
 3. **Funkcja usuwania konta**: `supabase functions deploy delete-account`.
 4. **Własny serwer poczty (SMTP)** w Supabase → Authentication → SMTP. Wbudowana poczta Supabase ma bardzo niski limit wysyłki i nie nadaje się do produkcji: bez tego recenzent może nie dostać maila z potwierdzeniem lub resetem hasła. Nadawca np. `noreply@budmat.com`, szablony maili po polsku.
