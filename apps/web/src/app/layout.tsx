@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import '@fontsource-variable/roboto';
 
+import { AuthProvider } from '@/components/AuthProvider';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
 import { themeBootScript, themeCss } from '@/lib/theme-script';
@@ -25,9 +26,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <a href="#tresc" className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-bm-surface focus:p-3">
           Przejdź do treści
         </a>
-        <SiteHeader />
-        <main id="tresc">{children}</main>
-        <SiteFooter />
+        <AuthProvider>
+          <SiteHeader />
+          <main id="tresc">{children}</main>
+          <SiteFooter />
+        </AuthProvider>
       </body>
     </html>
   );

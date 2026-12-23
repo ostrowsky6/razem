@@ -47,6 +47,7 @@ export const privacyPolicy: LegalDoc = {
       paragraphs: [
         'Dane konta: imię i nazwisko, adres e-mail, hasło (przechowywane wyłącznie w postaci zaszyfrowanego skrótu).',
         'Dane firmy, jeśli dołączasz do programu: nazwa firmy i NIP.',
+        'Dane, które sam dopiszesz w ustawieniach konta (wszystkie opcjonalne): telefon, adres, nazwa i NIP do faktury. Widzisz je tylko Ty i administrator Budmat.',
         'Dane programu: rola w aplikacji, saldo i historia punktów, zgłoszone gwarancje wraz z numerem i plikiem dokumentu sprzedaży.',
         'Wpisy w Społeczności: pytania, odpowiedzi i dołączone zdjęcia, a także zgłoszenia wpisów i lista zablokowanych przez Ciebie osób.',
         'Reklamacje wraz ze zdjęciami, zamówienia złożone w Budmat (numer, status, planowana dostawa) oraz wymiany punktów na nagrody.',

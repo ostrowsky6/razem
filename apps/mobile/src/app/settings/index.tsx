@@ -1,4 +1,5 @@
 import { company } from '@budmat/core';
+import type { ThemePreference } from '@budmat/theme';
 import { useState } from 'react';
 import { Linking, Switch, View } from 'react-native';
 
@@ -7,7 +8,7 @@ import { BackHeader, Card, ListRow, Notice, Screen, Segmented, Text } from '@/ui
 import { useTheme } from '@/theme/ThemeProvider';
 
 export default function SettingsScreen() {
-  const { preference, setPreference, c, name } = useTheme();
+  const { preference, setPreference, c } = useTheme();
   const { status, marketing, setMarketing } = useAuth();
   const [err, setErr] = useState<string | null>(null);
   return (
@@ -15,25 +16,19 @@ export default function SettingsScreen() {
       <BackHeader title="Ustawienia" fallback="/profile" />
       <Card>
         <Text variant="bodyStrong" accessibilityRole="header">Wygląd aplikacji</Text>
-        <Segmented<'light' | 'dark'>
-          label="Motyw"
-          value={name}
+        <Segmented<ThemePreference>
+          label="Wygląd aplikacji"
+          value={preference}
           onChange={setPreference}
-          options={[{ value: 'light', label: 'Jasny' }, { value: 'dark', label: 'Ciemny' }]}
+          options={[{ value: 'light', label: 'Jasny' }, { value: 'dark', label: 'Ciemny' }, { value: 'system', label: 'Systemowy' }]}
         />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
-          <View style={{ flex: 1 }}>
-            <Text>Systemowy</Text>
-            <Text variant="small" color="muted">Jasny lub ciemny tak jak w telefonie</Text>
-          </View>
-          <Switch
-            accessibilityLabel="Motyw systemowy"
-            value={preference === 'system'}
-            onValueChange={(v) => setPreference(v ? 'system' : name)}
-            trackColor={{ true: c.accent, false: c.line3 }}
-          />
-        </View>
+        <Text variant="small" color="muted">Systemowy dopasowuje się do ustawień telefonu.</Text>
       </Card>
+      {status === 'signedIn' ? (
+        <Card style={{ paddingVertical: 0 }}>
+          <ListRow title="Dane konta i adres" subtitle="Telefon, adres, NIP (opcjonalnie)" href="/settings/details" />
+        </Card>
+      ) : null}
       {status === 'signedIn' ? (
         <Card>
           <Text variant="bodyStrong">Zgody</Text>
