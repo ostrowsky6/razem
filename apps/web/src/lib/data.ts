@@ -173,7 +173,8 @@ export async function answerQuestion(qid: string, body: string, me: { id: string
   return error ? fail(error.message) : { ok: true, data: null };
 }
 
-export async function report(target: { questionId?: string; answerId?: string }, reason: string, uid: string): Promise<Res<null>> {
+export type ReportReason = 'spam' | 'offensive' | 'false_info' | 'privacy' | 'other';
+export async function report(target: { questionId?: string; answerId?: string }, reason: ReportReason, uid: string): Promise<Res<null>> {
   const c = sb();
   if (!c) return { ok: true, data: null };
   const { error } = await c.from('reports').insert({ reporter_id: uid, question_id: target.questionId ?? null, answer_id: target.answerId ?? null, reason });

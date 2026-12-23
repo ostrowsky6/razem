@@ -34,6 +34,7 @@ type AuthValue = {
   verifySignupCode: (email: string, code: string) => Promise<Result>;
   resendSignupCode: (email: string) => Promise<Result>;
   resetWithCode: (email: string, code: string, password: string) => Promise<Result>;
+  updateFullName: (fullName: string) => Promise<Result>;
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -247,9 +248,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return u.error ? { ok: false, error: plError(u.error.message) } : { ok: true };
   }, []);
 
+  const updateFullName = useCallback<AuthValue['updateFullName']>(async (fullName) => {
+    const name = fullName.trim();
+    if (name.length < 2) return { ok: false, error: 'Wpisz imię i nazwisko.' };
+    if (!profile) return { ok: false, error: 'Zaloguj się ponownie.' };
+    if (supabase) {
+      const { error } = await supabase.from('profiles').update({ full_name: name }).eq('id', profile.id);
+      if (error) return { ok: false, error: plError(error.message) };
+    } else {
+      const d = await loadDemo();
+      if (d) await saveDemo({ ...d, profile: { ...d.profile, fullName: name } });
+    }
+    setProfile({ ...profile, fullName: name });
+    return { ok: true };
+  }, [profile]);
+
   const value = useMemo<AuthValue>(
-    () => ({ status, profile, application, demo: !isSupabaseConfigured, signIn, signUp, resetPassword, signOut, deleteAccount, applyToProgram, marketing, setMarketing, verifySignupCode, resendSignupCode, resetWithCode }),
-    [status, profile, application, signIn, signUp, resetPassword, signOut, deleteAccount, applyToProgram, marketing, setMarketing, verifySignupCode, resendSignupCode, resetWithCode],
+    () => ({ status, profile, application, demo: !isSupabaseConfigured, signIn, signUp, resetPassword, signOut, deleteAccount, applyToProgram, marketing, setMarketing, verifySignupCode, resendSignupCode, resetWithCode, updateFullName }),
+    [status, profile, application, signIn, signUp, resetPassword, signOut, deleteAccount, applyToProgram, marketing, setMarketing, verifySignupCode, resendSignupCode, resetWithCode, updateFullName],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

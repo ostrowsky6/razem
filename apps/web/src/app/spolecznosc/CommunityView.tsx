@@ -8,11 +8,14 @@ import { Notice } from '@/components/Field';
 import { Badge, Button, ButtonLink, Card, Container, Empty, Loading, PageHead } from '@/components/ui';
 import {
   ago, answerQuestion, askQuestion, block, canAnswer, listQuestions, photoUrls, removeEntry, report, roleLabel,
-  type Entry, type Filter, type Question,
+  type Entry, type Filter, type Question, type ReportReason,
 } from '@/lib/data';
 
 const filters: { v: Filter; l: string }[] = [{ v: 'wszystkie', l: 'Wszystkie' }, { v: 'moje', l: 'Moje pytania' }, { v: 'otwarte', l: 'Bez odpowiedzi' }];
-const reasons = ['Spam lub reklama', 'Obraźliwe treści', 'Nieprawdziwe informacje', 'Inny powód'];
+const reasons: { v: ReportReason; l: string }[] = [
+  { v: 'spam', l: 'Spam lub reklama' }, { v: 'offensive', l: 'Obraźliwe treści' }, { v: 'false_info', l: 'Nieprawdziwe informacje' },
+  { v: 'privacy', l: 'Dane osobowe' }, { v: 'other', l: 'Inny powód' },
+];
 
 export function CommunityView() {
   const { status, profile } = useAuth();
@@ -203,11 +206,11 @@ function Actions({ e, kind, me, questionId, onChange, setMsg }: {
     <div className="flex flex-wrap items-center gap-4 text-[15px]">
       {reporting ? (
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Powód zgłoszenia">
-          {reasons.map((why) => (
+          {reasons.map(({ v: why, l: label }) => (
             <button key={why} className="h-11 rounded-full px-4 font-bold ring-1 ring-bm-line-3 hover:bg-bm-fill" onClick={async () => {
-              const r = await report(kind === 'question' ? { questionId: e.id } : { answerId: e.id, questionId }, why, me);
+              const r = await report(kind === 'question' ? { questionId: e.id } : { answerId: e.id }, why, me);
               setReporting(false); done(r, 'Dziękujemy. Moderator sprawdzi zgłoszenie w ciągu 24 godzin.');
-            }}>{why}</button>
+            }}>{label}</button>
           ))}
           <button className="h-11 px-2 text-bm-muted" onClick={() => setReporting(false)}>Anuluj</button>
         </div>

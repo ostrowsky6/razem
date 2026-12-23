@@ -25,6 +25,6 @@ export const demoProgram = {
 };
 
 export const demoQuestions = [
-  { id: 'q1', author: 'Tomasz K.', role: 'Klient detaliczny', ago: '15 min', body: 'Jaki minimalny spadek dachu jest potrzebny pod blachodachówkę modułową?', answers: [] as { author: string; role: string; body: string }[] },
-  { id: 'q2', author: 'Marek W.', role: 'Klient detaliczny', ago: '2 godz.', body: 'Jak wykończyć dach przy kominie? Dodaję zdjęcia.', answers: [{ author: 'Piotr S.', role: 'Wykonawca', body: 'Przyda się obróbka kominowa. Wyślij zdjęcie z bliska, a doradzę dokładniej.' }] },
+  { id: 'q1', author: 'Tomasz K.', role: 'Inwestor', ago: '15 min', body: 'Jaki minimalny spadek dachu jest potrzebny pod blachodachówkę modułową?', answers: [] as { author: string; role: string; body: string }[] },
+  { id: 'q2', author: 'Marek W.', role: 'Inwestor', ago: '2 godz.', body: 'Jak wykończyć dach przy kominie? Dodaję zdjęcia.', answers: [{ author: 'Piotr S.', role: 'Wykonawca', body: 'Przyda się obróbka kominowa. Wyślij zdjęcie z bliska, a doradzę dokładniej.' }] },
 ];

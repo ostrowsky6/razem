@@ -1,50 +1,95 @@
-import { space } from '@budmat/theme';
-import { LinearGradient } from 'expo-linear-gradient';
+import { roleLabel, space } from '@budmat/theme';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
+import { getOverview, type Overview } from '@/data/admin';
 import { listQuestions } from '@/data/community';
 import { listOrders, orderStatusLabel, type Order } from '@/data/loyalty';
 import { useEvent } from '@/data/useEvent';
 import { useProgram } from '@/data/useProgram';
-import { AppHeader, Badge, Button, Card, Screen, Text, Tile } from '@/ui';
+import { useTheme } from '@/theme/ThemeProvider';
+import { AppHeader, Button, Card, Icon, QuickAction, Screen, TaskRow, Text } from '@/ui';
 
 const pl = new Intl.NumberFormat('pl-PL');
 
-/** Start: wszystko, co ważne, na jednym ekranie (jak lista paczek w InPost). */
+/** Start: karta programu, szybkie akcje i bieżące sprawy (układ jak lista paczek w InPost). */
 export default function StartScreen() {
+  const { c } = useTheme();
   const { status, profile, application } = useAuth();
   const member = !!profile?.companyName;
+  const admin = profile?.role === 'admin';
   const { data: program } = useProgram(member);
   const event = useEvent();
   const [orders, setOrders] = useState<Order[]>([]);
   const [myAnswers, setMyAnswers] = useState(0);
+  const [todo, setTodo] = useState<Overview | null>(null);
+  const [todoErr, setTodoErr] = useState<string | null>(null);
 
   useFocusEffect(useCallback(() => {
     if (member) listOrders().then((r) => r.ok && setOrders(r.data));
     if (status === 'signedIn') listQuestions('moje', profile?.id ?? null).then((r) => r.ok && setMyAnswers(r.data.filter((q) => q.answersCount > 0).length));
-  }, [member, status, profile?.id]));
+    if (admin) getOverview().then((r) => (r.ok ? (setTodo(r.data), setTodoErr(null)) : setTodoErr(r.error)));
+  }, [member, status, profile?.id, admin]));
 
   const active = orders.filter((o) => o.status !== 'delivered' && o.status !== 'cancelled');
+  const pendingWarranties = !member ? 0 : program?.warranties.filter((w) => w.status === 'pending').length ?? 0;
   const firstName = profile?.fullName.split(' ')[0];
+  const adminOpen = todo ? todo.applications + todo.warranties + todo.redemptions + todo.reports + todo.complaints : 0;
+
+  const tasks: React.ComponentProps<typeof TaskRow>[] = [];
+  active.slice(0, 2).forEach((o) => tasks.push({
+    icon: 'truck', title: o.number, href: `/orders/${o.id}`,
+    detail: o.plannedDate ? `Dostawa ${new Date(o.plannedDate).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })}` : o.summary ?? undefined,
+    status: orderStatusLabel[o.status], tone: o.status === 'shipping' || o.status === 'ready' ? 'ok' : 'info',
+  }));
+  if (pendingWarranties) tasks.push({ icon: 'shield', title: pendingWarranties === 1 ? 'Gwarancja w weryfikacji' : `Gwarancje w weryfikacji: ${pendingWarranties}`, detail: 'Damy znać, gdy Budmat ją zatwierdzi', href: '/program', status: 'Czeka', tone: 'warn' });
+  if (application?.status === 'pending') tasks.push({ icon: 'building', title: 'Wniosek do programu', detail: application.companyName, href: '/program', status: 'Weryfikacja', tone: 'warn' });
+  if (myAnswers) tasks.push({ icon: 'chat', title: myAnswers === 1 ? 'Masz odpowiedź na pytanie' : `Odpowiedzi na Twoje pytania: ${myAnswers}`, detail: 'Społeczność', href: { pathname: '/community', params: { filter: 'moje' } }, status: 'Nowe', tone: 'accent' });
 
   return (
     <Screen>
       <AppHeader />
-      <Text variant="h1" accessibilityRole="header">{firstName ? `Dzień dobry, ${firstName}` : 'Budmat razem więcej'}</Text>
+      <View style={{ gap: 2 }}>
+        <Text variant="h1" accessibilityRole="header">{firstName ? `Dzień dobry, ${firstName}` : 'Budmat razem więcej'}</Text>
+        {profile ? <Text color="muted">{profile.companyName ? `${profile.companyName} · ${roleLabel[profile.role]}` : roleLabel[profile.role]}</Text> : null}
+      </View>
+
+      {admin ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={`Panel Budmat, ${adminOpen} spraw do obsłużenia`} onPress={() => router.push('/admin')}
+          style={({ pressed }) => [styles.admin, { borderColor: c.line2, backgroundColor: pressed ? c.fill : c.surface }]}>
+          <View style={[styles.adminIcon, { backgroundColor: c.navy }]}><Icon name="key" color="#FFFFFF" size={22} /></View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text variant="bodyStrong">Panel Budmat</Text>
+            <Text variant="small" color="muted" numberOfLines={2}>
+              {todo ? (adminOpen ? [todo.warranties && `gwarancje: ${todo.warranties}`, todo.applications && `wnioski: ${todo.applications}`, todo.redemptions && `nagrody: ${todo.redemptions}`, todo.reports && `zgłoszenia: ${todo.reports}`, todo.complaints && `reklamacje: ${todo.complaints}`].filter(Boolean).join(' · ') : 'Wszystko obsłużone') : todoErr ?? 'Wczytywanie…'}
+            </Text>
+          </View>
+          {adminOpen ? <View style={[styles.count, { backgroundColor: c.accent }]}><Text variant="label" style={{ color: c.onAccent }}>{adminOpen}</Text></View> : null}
+        </Pressable>
+      ) : null}
 
       {member ? (
-        <LinearGradient colors={['#0F132B', '#1B2142', '#262C58']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 16, padding: space[5], gap: space[2] }}>
-          <Text variant="small" style={{ color: '#D5D9E8' }}>{profile?.companyName} · punkty firmy</Text>
-          <Text variant="display" style={{ color: '#FFFFFF' }}>{program ? pl.format(program.points) : '…'} <Text style={{ color: '#D5D9E8' }}>pkt</Text></Text>
-          <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[2] }}>
-            <View style={{ flex: 1 }}><Button title="Karta QR" onPress={() => router.push('/card')} accessibilityHint="Pokazuje kod QR do zeskanowania przy kasie" /></View>
+        <View style={styles.memberCard} accessible accessibilityLabel={`Karta Razem więcej, ${profile?.companyName}, ${program ? pl.format(program.points) : ''} punktów`}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text variant="bodyStrong" style={{ color: '#FFFFFF' }} numberOfLines={1}>{profile?.companyName}</Text>
+              <Text variant="small" style={{ color: '#C9CEDD' }}>{profile?.fullName}</Text>
+            </View>
+            <Text variant="label" style={{ color: '#FF9AA2' }}>Razem więcej</Text>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space[2], marginTop: space[3] }}>
+            <Text style={{ color: '#FFFFFF', fontSize: 40, lineHeight: 44, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{program ? pl.format(program.points) : '…'}</Text>
+            <Text style={{ color: '#C9CEDD' }}>pkt</Text>
+          </View>
+          {program?.lastAward ? <Text variant="small" style={{ color: '#C9CEDD' }}>+{pl.format(program.lastAward)} pkt w ostatnich 30 dniach</Text> : null}
+          <View style={{ flexDirection: 'row', gap: space[2], marginTop: space[3] }}>
+            <View style={{ flex: 1 }}><Button title="Pokaż kod QR" onPress={() => router.push('/card')} accessibilityHint="Kod do zeskanowania przy kasie w oddziale" /></View>
             <View style={{ flex: 1 }}><Button title="Nagrody" variant="onDark" onPress={() => router.push('/rewards')} /></View>
           </View>
-        </LinearGradient>
-      ) : (
+        </View>
+      ) : !admin ? (
         <Card>
           <Text variant="h3">{application?.status === 'pending' ? 'Wniosek w weryfikacji' : 'Dołącz do programu Razem więcej'}</Text>
           <Text color="ink2">
@@ -52,39 +97,54 @@ export default function StartScreen() {
           </Text>
           {application?.status !== 'pending' ? <Button title="Dołącz do programu" onPress={() => router.push(status === 'signedIn' ? '/join' : '/register?type=firma')} /> : null}
         </Card>
-      )}
-
-      {active[0] ? (
-        <Pressable accessibilityRole="button" accessibilityLabel={`Zamówienie ${active[0].number}, ${orderStatusLabel[active[0].status]}`} onPress={() => router.push(`/orders/${active[0].id}`)}>
-          <Card>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[2] }}>
-              <Text variant="label" color="accentInk">Twoje zamówienie</Text>
-              <Badge tone={active[0].status === 'shipping' || active[0].status === 'ready' ? 'ok' : 'info'} text={orderStatusLabel[active[0].status]} />
-            </View>
-            <Text variant="bodyStrong">{active[0].number}</Text>
-            {active[0].summary ? <Text color="ink2" numberOfLines={2}>{active[0].summary}</Text> : null}
-            {active[0].plannedDate ? <Text variant="small" color="muted">Planowana dostawa: {new Date(active[0].plannedDate).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })}</Text> : null}
-          </Card>
-        </Pressable>
       ) : null}
 
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3] }}>
-        {member ? <Tile title="Zamówienia" subtitle="Statusy dostaw na budowę" href="/orders" badge={active.length || undefined} /> : null}
-        {member ? <Tile title="Gwarancje" subtitle="Zgłoś gwarancję ze zdjęciem faktury" href="/warranty/new" /> : null}
-        {status === 'signedIn' ? <Tile title="Reklamacje" subtitle="Zgłoś problem z produktem" href="/complaints" /> : null}
-        <Tile title="Oddziały" subtitle="Najbliższy Budmat, godziny, telefon" href="/branches" />
-        <Tile title="Społeczność" subtitle={myAnswers ? 'Masz odpowiedzi na swoje pytania' : 'Zapytaj wykonawców'} href="/community" badge={myAnswers || undefined} />
-        {!member ? <Tile title="Konferencja" subtitle={event.date} href="/conference" /> : null}
+      <View style={styles.actions} accessibilityRole="menu">
+        {admin ? (
+          <>
+            <QuickAction icon="shield" label="Gwarancje" href="/admin/warranties" badge={todo?.warranties || undefined} />
+            <QuickAction icon="building" label="Wnioski" href="/admin/applications" badge={todo?.applications || undefined} />
+            <QuickAction icon="gift" label="Nagrody" href="/admin/rewards" badge={todo?.redemptions || undefined} />
+            <QuickAction icon="users" label="Konta" href="/admin/users" />
+          </>
+        ) : member ? (
+          <>
+            <QuickAction icon="truck" label="Zamówienia" href="/orders" badge={active.length || undefined} />
+            <QuickAction icon="shield" label="Gwarancja" href="/warranty/new" />
+            <QuickAction icon="alert" label="Reklamacja" href="/complaints" />
+            <QuickAction icon="pin" label="Oddziały" href="/branches" />
+          </>
+        ) : (
+          <>
+            <QuickAction icon="chat" label="Zapytaj" href="/community/ask" />
+            <QuickAction icon="pin" label="Oddziały" href="/branches" />
+            {status === 'signedIn' ? <QuickAction icon="alert" label="Reklamacja" href="/complaints" /> : <QuickAction icon="users" label="Społeczność" href="/community" />}
+            <QuickAction icon="calendar" label="Konferencja" href="/conference" />
+          </>
+        )}
       </View>
 
-      <Pressable accessibilityRole="button" accessibilityLabel={`${event.title}, ${event.date}, ${event.venue}`} onPress={() => router.push('/conference')}>
-        <LinearGradient colors={['#B3141F', '#8E0F18']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ borderRadius: 16, padding: space[5], gap: space[1] }}>
-          <Text variant="label" style={{ color: '#FFD9DC' }}>Nadchodzące wydarzenie</Text>
-          <Text variant="h2" style={{ color: '#FFFFFF' }}>{event.title}</Text>
-          <Text style={{ color: '#FFE5E7' }}>{event.date} · {event.venue}</Text>
-          <Text variant="bodyStrong" style={{ color: '#FFFFFF', marginTop: space[1] }}>Agenda i zapisy →</Text>
-        </LinearGradient>
-      </Pressable>
+      {tasks.length ? (
+        <View style={{ gap: space[2] }}>
+          <Text variant="h3" accessibilityRole="header">Twoje sprawy</Text>
+          <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
+            {tasks.map((t, i) => <TaskRow key={t.title + i} {...t} last={i === tasks.length - 1} />)}
+          </Card>
+        </View>
+      ) : null}
+
+      <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
+        <TaskRow icon="calendar" title={event.title} detail={`${event.date} · ${event.venue}`} href="/conference" />
+        <TaskRow icon="users" title="Społeczność" detail="Inwestorzy pytają, wykonawcy odpowiadają" href="/community" last />
+      </Card>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  memberCard: { backgroundColor: '#1B2142', borderRadius: 20, padding: space[5], gap: 2, shadowColor: '#05071A', shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 4 },
+  actions: { flexDirection: 'row', gap: space[2], paddingTop: space[1] },
+  admin: { flexDirection: 'row', alignItems: 'center', gap: space[3], borderWidth: 1, borderRadius: 16, padding: space[4], minHeight: 72 },
+  adminIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  count: { minWidth: 28, height: 28, borderRadius: 14, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
+});

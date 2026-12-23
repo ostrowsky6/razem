@@ -22,7 +22,7 @@ export function ProfileView() {
   const sp = useSearchParams();
   const member = !!profile?.companyName;
   const tabs: { id: Tab; label: string; show: boolean }[] = [
-    { id: 'dane', label: 'Dane konta i adres', show: true },
+    { id: 'dane', label: 'Dane konta', show: true },
     { id: 'karta', label: 'Karta wykonawcy', show: member },
     { id: 'nagrody', label: 'Nagrody', show: member },
     { id: 'zamowienia', label: 'Zamówienia', show: member },
@@ -114,7 +114,7 @@ function DetailsTab() {
   }
 
   return (
-    <Section title="Dane konta i adres" lead="Adres i dane do faktury są opcjonalne. Widzisz je tylko Ty i administrator Budmat.">
+    <Section title="Dane konta" lead="Adres i dane do faktury są opcjonalne. Widzisz je tylko Ty i administrator Budmat.">
       <form onSubmit={submit} noValidate className="grid gap-8">
         <fieldset className="grid gap-4 sm:grid-cols-2">
           <legend className="mb-3 text-lg font-bold">Dane osobowe</legend>
@@ -152,7 +152,7 @@ function CardTab() {
 }
 
 const rTone: Record<Redemption['status'], Tone> = { pending: 'warn', approved: 'info', delivered: 'ok', rejected: 'bad' };
-const rLabel: Record<Redemption['status'], string> = { pending: 'Oczekuje', approved: 'Zatwierdzona', delivered: 'Wydana', rejected: 'Odrzucona' };
+const rLabel: Record<Redemption['status'], string> = { pending: 'Oczekuje', approved: 'Gotowa do odbioru', delivered: 'Wydana', rejected: 'Odrzucona' };
 function RewardsTab() {
   const [data, setData] = useState<{ rewards: Reward[]; redemptions: Redemption[]; points: number } | null>(null);
   const [msg, setMsg] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);

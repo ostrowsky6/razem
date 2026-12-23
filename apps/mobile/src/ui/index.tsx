@@ -8,6 +8,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
+import { Icon, type IconName } from './icons';
+export { Icon, type IconName } from './icons';
+
 import { useTheme } from '@/theme/ThemeProvider';
 
 type Variant = 'display' | 'h1' | 'h2' | 'h3' | 'body' | 'bodyStrong' | 'small' | 'label';
@@ -127,7 +130,7 @@ export function BackHeader({ title, fallback = '/' }: { title: string; fallback?
 }
 
 /** Pole formularza z etykietą, podpowiedzią i błędem (czytanym przez czytnik ekranu). */
-export function TextField({ label, error, hint, ...rest }: TextInputProps & { label: string; error?: string | null; hint?: string }) {
+export function TextField({ label, error, hint, style, ...rest }: TextInputProps & { label: string; error?: string | null; hint?: string }) {
   const { c } = useTheme();
   return (
     <View style={{ gap: 6 }}>
@@ -136,7 +139,7 @@ export function TextField({ label, error, hint, ...rest }: TextInputProps & { la
         accessibilityLabel={label}
         accessibilityHint={hint}
         placeholderTextColor={c.muted2}
-        style={[styles.input, { borderColor: error ? c.badInk : c.line3, color: c.ink, backgroundColor: c.surface }]}
+        style={[styles.input, rest.editable === false ? { borderColor: c.line, color: c.ink2, backgroundColor: c.fill } : { borderColor: error ? c.badInk : c.line3, color: c.ink, backgroundColor: c.surface }, style]}
         {...rest}
       />
       {error ? <Text variant="small" color="badInk" accessibilityLiveRegion="polite">{error}</Text> : hint ? <Text variant="small" color="muted">{hint}</Text> : null}
@@ -185,21 +188,41 @@ export function Logo() {
   );
 }
 
-/** Kafelek na ekranie Start: tytuł, krótki opis, opcjonalny licznik. */
-export function Tile({ title, subtitle, href, onPress, badge }: { title: string; subtitle?: string; href?: Href; onPress?: () => void; badge?: string | number }) {
+/** Szybka akcja na ekranie Start (jak w InPost): ikona w jasnym polu + krótka etykieta. */
+export function QuickAction({ icon, label, href, badge }: { icon: IconName; label: string; href: Href; badge?: number }) {
   const { c } = useTheme();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[title, subtitle, badge ? `${badge}` : ''].filter(Boolean).join('. ')}
-      onPress={onPress ?? (href ? () => router.push(href) : undefined)}
-      style={({ pressed }) => [styles.tile, { backgroundColor: c.surface, borderColor: c.line, opacity: pressed ? 0.85 : 1 }]}>
-      <View style={[styles.tileBar, { backgroundColor: c.accent }]} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2] }}>
-        <Text variant="bodyStrong" style={{ flex: 1 }}>{title}</Text>
-        {badge ? <Badge tone="accent" text={String(badge)} /> : null}
+      accessibilityLabel={badge ? `${label}, ${badge}` : label}
+      onPress={() => router.push(href)}
+      style={({ pressed }) => [styles.qa, { opacity: pressed ? 0.7 : 1 }]}>
+      <View style={[styles.qaIcon, { backgroundColor: c.surface, borderColor: c.line }]}>
+        <Icon name={icon} color={c.ink} size={26} />
+        {badge ? <View style={[styles.qaBadge, { backgroundColor: c.accent, borderColor: c.bg }]}><RNText style={{ color: c.onAccent, fontSize: 11, fontWeight: '800' }}>{badge}</RNText></View> : null}
       </View>
-      {subtitle ? <Text variant="small" color="muted" numberOfLines={2}>{subtitle}</Text> : null}
+      <Text variant="small" style={{ textAlign: 'center', fontWeight: '600' }} numberOfLines={2}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** Wiersz sprawy: ikona, tytuł, stan po prawej; do list „Twoje sprawy” i panelu. */
+export function TaskRow({ icon, title, detail, status, tone = 'info', href, onPress, last }: {
+  icon: IconName; title: string; detail?: string; status?: string; tone?: keyof typeof tones; href?: Href; onPress?: () => void; last?: boolean;
+}) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={[title, detail, status].filter(Boolean).join('. ')}
+      onPress={onPress ?? (href ? () => router.push(href) : undefined)}
+      style={({ pressed }) => [styles.task, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.line }, { backgroundColor: pressed ? c.fill : 'transparent' }]}>
+      <View style={[styles.taskIcon, { backgroundColor: c.fill }]}><Icon name={icon} color={c.ink} size={22} /></View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text variant="bodyStrong" numberOfLines={1}>{title}</Text>
+        {detail ? <Text variant="small" color="muted" numberOfLines={2}>{detail}</Text> : null}
+      </View>
+      {status ? <Badge tone={tone} text={status} /> : <Chevron color={c.muted} />}
     </Pressable>
   );
 }
@@ -224,8 +247,11 @@ export function Chevron({ color, left }: { color: string; left?: boolean }) {
 
 const styles = StyleSheet.create({
   padded: { paddingHorizontal: space[4], paddingTop: space[3] },
-  tile: { flexBasis: '47%', flexGrow: 1, minHeight: 96, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: space[4], gap: space[1], overflow: 'hidden' },
-  tileBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4 },
+  qa: { flex: 1, alignItems: 'center', gap: space[2], minHeight: 48 },
+  qaIcon: { width: 60, height: 60, borderRadius: 18, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
+  qaBadge: { position: 'absolute', top: -5, right: -5, minWidth: 20, height: 20, paddingHorizontal: 5, borderRadius: 10, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  task: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 64, paddingVertical: space[3], paddingHorizontal: space[4] },
+  taskIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   appHeader: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: space[4], gap: space[2] },
   button: { minHeight: minTouch + 4, borderRadius: radius.md, borderWidth: 2, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[5] },

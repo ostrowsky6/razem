@@ -26,7 +26,7 @@ export default function SettingsScreen() {
       </Card>
       {status === 'signedIn' ? (
         <Card style={{ paddingVertical: 0 }}>
-          <ListRow title="Dane konta i adres" subtitle="Telefon, adres, NIP (opcjonalnie)" href="/settings/details" />
+          <ListRow title="Dane konta" subtitle="Imię, telefon, adres, NIP" href="/settings/details" />
         </Card>
       ) : null}
       {status === 'signedIn' ? (
