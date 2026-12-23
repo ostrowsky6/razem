@@ -23,7 +23,8 @@ function Navigation() {
         <Stack.Screen name="register" />
         <Stack.Screen name="reset" />
         <Stack.Screen name="join" />
-        <Stack.Screen name="legal" />
+        <Stack.Screen name="legal/index" />
+        <Stack.Screen name="legal/[doc]" />
       </Stack>
     </NavThemeProvider>
   );

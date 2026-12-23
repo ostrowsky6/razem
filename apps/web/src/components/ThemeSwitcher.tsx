@@ -38,7 +38,7 @@ export function ThemeSwitcher() {
   }
 
   return (
-    <div role="radiogroup" aria-label="Wygląd aplikacji" className="grid w-full max-w-md grid-cols-3 gap-1 bg-bm-fill2 p-1">
+    <div role="radiogroup" aria-label="Wygląd aplikacji" className="grid w-full max-w-md grid-cols-3 gap-1 bg-bm-fill-2 p-1">
       {options.map((o) => (
         <button
           key={o.value}
@@ -47,7 +47,7 @@ export function ThemeSwitcher() {
           aria-checked={pref === o.value}
           onClick={() => choose(o.value)}
           suppressHydrationWarning
-          className={`h-11 text-[15px] font-bold transition-colors ${pref === o.value ? 'bg-bm-navy text-white' : 'text-bm-ink2 hover:bg-bm-fill'}`}>
+          className={`h-11 text-[15px] font-bold transition-colors ${pref === o.value ? 'bg-bm-navy text-white' : 'text-bm-ink-2 hover:bg-bm-fill'}`}>
           {o.label}
         </button>
       ))}

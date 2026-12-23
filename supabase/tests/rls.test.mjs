@@ -27,7 +27,7 @@ update profiles set role='pracownik', company_id='00000000-0000-0000-0000-000000
 update profiles set role='wykonawca', company_id='00000000-0000-0000-0000-00000000c0b2' where id='${U.obcy}';`);
 async function as(uid, sql, params=[]) {
   await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${uid}',false);`);
-  try { return await db.query(sql, params); } catch (e) { return { error: e.message }; } finally { await db.exec('reset role'); }
+  try { return await db.query(sql, params); } catch (e) { return { error: e.message }; } finally { await db.exec("reset role; select set_config('request.jwt.claim.sub','',false);"); }
 }
 let failed=0;
 const ok=(name,cond)=>{ if(!cond) failed++; console.log((cond?'OK  ':'FAIL')+' '+name); };
@@ -70,5 +70,16 @@ r=await as(U.admin,`select decide_program_application($1,true)`,[appId]); ok('ad
 r=await db.query(`select p.role::text, c.name from profiles p join companies c on c.id=p.company_id where p.id=$1`,[F]); ok('po zatwierdzeniu: firma i rola Wykonawca', r.rows[0]?.role==='wykonawca' && r.rows[0]?.name==='Dach-Pol');
 r=await as(F,`select title from notifications`); ok('firma dostaje powiadomienie o przyjęciu', r.rows?.some(x=>x.title.startsWith('Witamy')));
 r=await as(U.admin,`select decide_program_application($1,false)`,[appId]); ok('decyzji nie można zmienić', !!r.error);
+
+// ---------- zgody i konto recenzenta ----------
+r=await as(F,`update consents set marketing=false where user_id=$1 returning marketing`,[F]); ok('użytkownik wycofuje własną zgodę marketingową', r.rows?.[0]?.marketing===false);
+r=await as(F,`update consents set marketing=true where user_id=$1 returning 1`,[K]); ok('nie zmienia cudzej zgody', (r.rows?.length??0)===0);
+const RV='00000000-0000-0000-0000-00000000f00d';
+await db.query(`insert into auth.users(id,email,raw_user_meta_data) values($1,'recenzja@budmat.com',$2)`,[RV,JSON.stringify({full_name:'Recenzent'})]);
+const {readFileSync}=await import('node:fs');
+await db.exec(readFileSync(new URL('../review/review-account.sql', import.meta.url),'utf8'));
+r=await as(RV,`select c.points, (select count(*)::int from warranties) w from companies c`); ok('konto recenzenta widzi firmę, punkty i gwarancje', r.rows?.[0]?.points===1240 && r.rows[0].w===3);
+await db.exec(readFileSync(new URL('../review/review-account.sql', import.meta.url),'utf8'));
+r=await as(RV,`select count(*)::int n from warranties`); ok('skrypt recenzenta można uruchomić ponownie', r.rows?.[0]?.n===3);
 
 if (failed) { console.error(`\n${failed} test(ów) nie przeszło`); process.exit(1); } else console.log('\nWszystkie testy bazy przeszły.');

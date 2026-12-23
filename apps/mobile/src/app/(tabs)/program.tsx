@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
-import { demoProgram } from '@/data/demo';
+import { useProgram } from '@/data/useProgram';
 import { Badge, Button, Card, Notice, Screen, Text } from '@/ui';
 
 const pl = new Intl.NumberFormat('pl-PL');
@@ -38,6 +38,7 @@ function JoinCard() {
 export default function ProgramScreen() {
   const { profile } = useAuth();
   const member = !!profile?.companyName;
+  const { data, error } = useProgram(member);
   return (
     <Screen>
       <Text variant="label" color="accentInk">Razem więcej</Text>
@@ -45,21 +46,28 @@ export default function ProgramScreen() {
       {member ? (
         <>
           <Text color="ink2">{profile!.companyName}</Text>
+          {error ? <Notice tone="bad">{error}</Notice> : null}
+          {!data && !error ? <Text color="muted" accessibilityLiveRegion="polite">Wczytywanie…</Text> : null}
+          {data ? (
+          <>
           <Card>
             <Text color="muted">Punkty firmy</Text>
-            <Text variant="display">{pl.format(demoProgram.points)} <Text color="muted">pkt</Text></Text>
-            <Text variant="small" color="okInk">+{demoProgram.lastAward} pkt w tym miesiącu</Text>
+            <Text variant="display">{pl.format(data.points)} <Text color="muted">pkt</Text></Text>
+            {data.lastAward > 0 ? <Text variant="small" color="okInk">+{pl.format(data.lastAward)} pkt w ostatnich 30 dniach</Text> : null}
           </Card>
           <Text variant="h2" accessibilityRole="header">Gwarancje</Text>
-          {demoProgram.warranties.map((w) => (
+          {data.warranties.length === 0 ? <Text color="muted">Nie masz jeszcze zgłoszonych gwarancji.</Text> : null}
+          {data.warranties.map((w) => (
             <Card key={w.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
               <View style={{ flex: 1 }}>
                 <Text variant="bodyStrong">{w.product}</Text>
                 <Text variant="small" color="muted">{w.doc} · {w.until ? `gwarancja do ${w.until}` : 'po weryfikacji'}</Text>
               </View>
-              <Badge tone={w.status === 'active' ? 'ok' : 'warn'} text={w.status === 'active' ? 'Aktywna' : 'W weryfikacji'} />
+              <Badge tone={w.status === 'active' ? 'ok' : w.status === 'rejected' ? 'bad' : 'warn'} text={w.status === 'active' ? 'Aktywna' : w.status === 'rejected' ? 'Odrzucona' : 'W weryfikacji'} />
             </Card>
           ))}
+          </>
+          ) : null}
         </>
       ) : (
         <>

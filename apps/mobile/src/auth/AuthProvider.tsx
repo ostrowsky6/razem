@@ -3,6 +3,7 @@ import { normalizeNip, type SignUpInput } from '@budmat/core';
 import type { Role } from '@budmat/theme';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { urls } from '@/lib/config';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 
 export type Profile = {
@@ -28,6 +29,8 @@ type AuthValue = {
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<Result>;
   applyToProgram: (companyName: string, nip: string) => Promise<Result>;
+  marketing: boolean;
+  setMarketing: (v: boolean) => Promise<Result>;
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -47,7 +50,7 @@ function plError(message: string | undefined): string {
 
 // ---------- tryb demonstracyjny (bez Supabase) ----------
 const DEMO_KEY = 'bm-demo-account';
-type DemoAccount = { profile: Profile; application: Application; signedIn: boolean };
+type DemoAccount = { profile: Profile; application: Application; signedIn: boolean; marketing?: boolean };
 
 async function loadDemo(): Promise<DemoAccount | null> {
   try {
@@ -63,6 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthValue['status']>('loading');
   const [profile, setProfile] = useState<Profile | null>(null);
   const [application, setApplication] = useState<Application>(null);
+  const [marketing, setMarketingState] = useState(false);
 
   const loadRemote = useCallback(async (uid: string, email: string) => {
     if (!supabase) return;
@@ -74,6 +78,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const company = (Array.isArray(rel) ? rel[0]?.name : rel?.name) ?? null;
     setProfile({ id: uid, email, fullName: p?.full_name ?? email, role: (p?.role as Role) ?? 'klient', companyName: company });
     setApplication(a ? { status: a.status, companyName: a.company_name, nip: a.nip } : null);
+    const { data: cs } = await supabase.from('consents').select('marketing').eq('user_id', uid).maybeSingle();
+    setMarketingState(!!cs?.marketing);
     setStatus('signedIn');
   }, []);
 
@@ -83,6 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (d?.signedIn) {
           setProfile(d.profile);
           setApplication(d.application);
+          setMarketingState(!!d.marketing);
           setStatus('signedIn');
         } else setStatus('signedOut');
       });
@@ -130,10 +137,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         profile: { id: 'demo', email: i.email.trim(), fullName: i.fullName.trim(), role: 'klient', companyName: null },
         application: firma ? { status: 'pending', companyName: i.companyName.trim(), nip } : null,
         signedIn: true,
+        marketing: i.marketing,
       };
       await saveDemo(acc);
       setProfile(acc.profile);
       setApplication(acc.application);
+      setMarketingState(i.marketing);
       setStatus('signedIn');
       return { ok: true };
     }
@@ -156,7 +165,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const resetPassword = useCallback<AuthValue['resetPassword']>(async (email) => {
     if (!supabase) return { ok: true };
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: urls.newPassword });
     return error ? { ok: false, error: plError(error.message) } : { ok: true };
   }, []);
 
@@ -200,9 +209,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   }, []);
 
+  const setMarketing = useCallback<AuthValue['setMarketing']>(async (v) => {
+    if (!supabase) {
+      const d = await loadDemo();
+      if (d) await saveDemo({ ...d, marketing: v });
+      setMarketingState(v);
+      return { ok: true };
+    }
+    if (!profile) return { ok: false, error: 'Zaloguj się.' };
+    const { error } = await supabase.from('consents').update({ marketing: v, updated_at: new Date().toISOString() }).eq('user_id', profile.id);
+    if (error) return { ok: false, error: plError(error.message) };
+    setMarketingState(v);
+    return { ok: true };
+  }, [profile]);
+
   const value = useMemo<AuthValue>(
-    () => ({ status, profile, application, demo: !isSupabaseConfigured, signIn, signUp, resetPassword, signOut, deleteAccount, applyToProgram }),
-    [status, profile, application, signIn, signUp, resetPassword, signOut, deleteAccount, applyToProgram],
+    () => ({ status, profile, application, demo: !isSupabaseConfigured, signIn, signUp, resetPassword, signOut, deleteAccount, applyToProgram, marketing, setMarketing }),
+    [status, profile, application, signIn, signUp, resetPassword, signOut, deleteAccount, applyToProgram, marketing, setMarketing],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
