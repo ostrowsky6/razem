@@ -6,7 +6,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const db = new PGlite();
 const stub = `
 create role anon nologin; create role authenticated nologin;
-create schema auth; create table auth.users(id uuid primary key, email text, raw_user_meta_data jsonb default '{}');
+create schema auth; create table auth.users(id uuid primary key, email text, raw_user_meta_data jsonb default '{}', last_sign_in_at timestamptz);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true),'')::uuid $$;
 create schema storage; create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
 create table storage.objects(id uuid default gen_random_uuid(), bucket_id text, name text);
@@ -160,5 +160,27 @@ r=await as(RV,`update account_details set nip='123' where user_id=$1`,[RV]); ok(
 r=await as(RV,`update account_details set postal_code='09500' where user_id=$1`,[RV]); ok('baza odrzuca błędny kod pocztowy', !!r.error);
 r=await as(U.admin,`select count(*)::int n from account_details`); ok('administrator widzi dane adresowe', r.rows?.[0]?.n===1);
 r=await as(null,`select count(*)::int n from account_details`); ok('bez logowania brak dostępu do adresów', !!r.error || r.rows?.[0]?.n===0);
+
+// panel administratora
+r=await as(RV,`select * from admin_users()`); ok('wykonawca nie widzi listy kont', !!r.error);
+r=await as(U.admin,`select email, company_name from admin_users() where id=$1`,[RV]); ok('admin widzi konta z e-mailem i firmą', !!r.rows?.[0]?.email && r.rows[0].company_name==='Firma testowa recenzji');
+r=await as(RV,`select admin_add_points($1,500,'Faktura FV/1')`,[RVC]); ok('wykonawca nie dopisze sobie punktów funkcją admina', !!r.error);
+const before=(await db.query(`select points from companies where id=$1`,[RVC])).rows[0].points;
+r=await as(U.admin,`select admin_add_points($1,500,'Faktura FV/9/2026')`,[RVC]); ok('admin dopisuje punkty', r.rows?.[0]?.admin_add_points===before+500);
+r=await as(U.admin,`select admin_add_points($1,-99999999,'Za dużo')`,[RVC]); ok('nie można zejść poniżej zera', !!r.error);
+r=await as(RV,`select count(*)::int n from notifications where title='Dopisaliśmy 500 pkt'`); ok('firma dostaje powiadomienie o punktach', r.rows?.[0]?.n===1);
+r=await as(U.admin,`select count(*)::int n from notifications where title='Nowa gwarancja do weryfikacji'`); ok('admin dostaje powiadomienie o nowej gwarancji', r.rows?.[0]?.n>=1);
+const WID=(await db.query(`select id from warranties where product='Okno dachowe'`)).rows[0].id;
+r=await as(RV,`select decide_warranty($1,true,'2036-01-01')`,[WID]); ok('wykonawca nie zatwierdzi swojej gwarancji', !!r.error);
+r=await as(U.admin,`select decide_warranty($1,true,null)`,[WID]); ok('zatwierdzenie wymaga daty ważności', !!r.error);
+const pts=(await db.query(`select points from companies where id=$1`,[RVC])).rows[0].points;
+r=await as(U.admin,`select decide_warranty($1,true,'2036-01-01','Faktura zgodna',100)`,[WID]); ok('admin zatwierdza gwarancję z punktami', !r.error);
+r=await as(RV,`select status::text s, valid_until::text v from warranties where id=$1`,[WID]); ok('gwarancja aktywna z datą', r.rows?.[0]?.s==='active' && r.rows[0].v==='2036-01-01');
+r=await as(RV,`select points from companies`); ok('punkty za gwarancję dopisane', r.rows?.[0]?.points===pts+100);
+r=await as(RV,`select count(*)::int n from notifications where title='Gwarancja zatwierdzona'`); ok('zgłaszający dostaje powiadomienie o gwarancji', r.rows?.[0]?.n===1);
+r=await as(U.admin,`select decide_warranty($1,false,null,'x')`,[WID]); ok('rozpatrzonej gwarancji nie zmienisz drugi raz', !!r.error);
+r=await as(RV,`select redeem_reward(id) from rewards order by points_cost limit 1`); const RD2=(await db.query(`select id from reward_redemptions where status='pending' order by created_at desc limit 1`)).rows[0]?.id;
+r=await as(U.admin,`select set_redemption_status($1,'approved','Odbiór w oddziale Gostynin')`,[RD2]); ok('admin oznacza nagrodę jako gotową', !r.error);
+r=await as(RV,`select count(*)::int n from notifications where title='Nagroda gotowa do odbioru'`); ok('wykonawca dostaje „Nagroda gotowa do odbioru”', r.rows?.[0]?.n===1);
 
 if (failed) { console.error(`\n${failed} test(ów) nie przeszło`); process.exit(1); } else console.log('\nWszystkie testy bazy przeszły.');

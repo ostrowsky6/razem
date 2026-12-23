@@ -8,7 +8,7 @@ import { BackHeader, Badge, Button, Card, Notice, Screen, Text } from '@/ui';
 
 const pl = new Intl.NumberFormat('pl-PL');
 const statusText: Record<Redemption['status'], [string, 'warn' | 'info' | 'ok' | 'bad']> = {
-  pending: ['Czeka na realizację', 'warn'], approved: ['W realizacji', 'info'], delivered: ['Wydana', 'ok'], rejected: ['Odrzucona, punkty wróciły', 'bad'],
+  pending: ['Czeka na realizację', 'warn'], approved: ['Gotowa do odbioru', 'ok'], delivered: ['Wydana', 'ok'], rejected: ['Odrzucona, punkty wróciły', 'bad'],
 };
 
 export default function RewardsScreen() {

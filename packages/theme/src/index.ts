@@ -119,5 +119,5 @@ export const roleLabel: Record<Role, string> = {
   wykonawca: 'Wykonawca',
   pracownik: 'Pracownik',
   dystrybutor: 'Dystrybutor',
-  klient: 'Klient detaliczny',
+  klient: 'Inwestor',
 };

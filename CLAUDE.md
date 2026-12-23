@@ -16,14 +16,16 @@ Ten plik czytają oba Claude Code (twój i kolegi). Trzymaj się go przy każdej
 1. Konferencja: hero, termin, miejsce, agenda, zapis.
 2. Program: widoczny przycisk „Dołącz do programu”, punkty, gwarancje z faktur.
 3. Konto: logowanie, rejestracja, reset hasła, profil, ustawienia (motyw), **usuwanie konta w aplikacji** (wymóg Apple i Google).
-4. Społeczność: inwestorzy (rola klient, w UI „Inwestor”) pytają, wykonawcy odpowiadają; zdjęcia do pytań; **zgłaszanie wpisów, blokowanie autorów, zasady społeczności** (wymóg Apple 1.2). Moderacja w ciągu 24 h (na razie przez panel Supabase).
+4. Społeczność: inwestorzy (rola klient, w UI „Inwestor”) pytają, wykonawcy odpowiadają; zdjęcia do pytań; **zgłaszanie wpisów, blokowanie autorów, zasady społeczności** (wymóg Apple 1.2). Moderacja w ciągu 24 h w Panelu Budmat (punkt 7).
 
-5. Start (centrum jak w InPost): punkty, karta wykonawcy (QR z `companies.member_code`), aktywne zamówienie, kafelki: zamówienia, gwarancje, reklamacje, oddziały, Społeczność, konferencja.
+5. Start (centrum jak w InPost): punkty, karta wykonawcy (QR z `companies.member_code`), aktywne zamówienie, szybkie akcje z ikonami (`QuickAction`) i lista „Twoje sprawy” (`TaskRow`); bez jednakowych kafelków z opisami.
 6. Oddziały (`branches`, mapa + najbliższy), nagrody za punkty (`rewards`, `redeem_reward`, `set_redemption_status`), zamówienia i statusy dostaw (`orders`, `order_events`; zapis tylko admin/serwer, docelowo integracja z systemem sprzedaży), reklamacje ze zdjęciami (`complaints`), gwarancje ze zdjęciem faktury.
 
 Zapis na konferencję jest na zewnętrznej stronie: `events.registration_url`.
 
-Na później: urlopy i panel dyrektora, panel administratora. Schemat bazy już je obejmuje, ale UI nie budujemy, dopóki nie wejdą w zakres.
+7. Panel Budmat (rola `admin`, `apps/mobile/src/app/admin`): wszystkie konta (`admin_users()`), punkty firm (`admin_add_points`), wnioski do programu, gwarancje z podglądem faktury (`decide_warranty`), nagrody z powiadomieniem „gotowa do odbioru” (`set_redemption_status`), moderacja społeczności, reklamacje. Konto recenzenta (`recenzja@budmat.com`) nigdy nie dostaje roli admin.
+
+Na później: urlopy i panel dyrektora, panel administratora na webie. Schemat bazy już je obejmuje, ale UI nie budujemy, dopóki nie wejdą w zakres.
 
 ## Zasady kodu
 
