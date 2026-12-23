@@ -91,4 +91,29 @@ r=await db.query(`select count(*) from profiles`).catch(e=>({error:e.message}));
 await db.exec('reset role');
 r=await db.query(`select to_regclass('public.public_profiles') v`); ok('nie ma widoku omijającego RLS', r.rows[0].v===null);
 
+// ---------- społeczność ----------
+r=await as(K,`insert into questions(body, author_name, author_role) values('Jaki spadek dachu pod blachodachówkę?','Podszyty','admin') returning author_id, author_name, author_role::text`);
+ok('klient zadaje pytanie, autor ustawiony przez bazę', r.rows?.[0]?.author_id===K && r.rows[0].author_name==='Ewa Klient' && r.rows[0].author_role==='klient');
+const QID=(await db.query(`select id from questions where author_id=$1`,[K])).rows[0].id;
+r=await as(K,`insert into answers(question_id, body) values($1,'Sam sobie odpowiem')`,[QID]); ok('klient nie odpowiada na pytania', !!r.error);
+r=await as(F,`insert into answers(question_id, body) values($1,'Minimum 12 stopni.') returning author_role::text`,[QID]); ok('wykonawca odpowiada', r.rows?.[0]?.author_role==='wykonawca');
+r=await as(F,`select q.id, (select count(*)::int from answers a where a.question_id=q.id) n from questions q where q.id=$1`,[QID]); ok('wszyscy zalogowani widzą pytanie z odpowiedzią', r.rows?.[0]?.n===1);
+r=await db.query(`set role anon`); r=await db.query(`select count(*)::int n from questions`).catch(e=>({error:e.message})); await db.exec('reset role'); ok('niezalogowany nie czyta społeczności', !!r.error || r.rows?.[0]?.n===0);
+await as(F,`insert into user_blocks(blocker_id, blocked_id) values($1,$2)`,[F,K]);
+r=await as(F,`select count(*)::int n from questions where author_id=$1`,[K]); ok('zablokowany autor znika z listy blokującego', r.rows?.[0]?.n===0);
+r=await as(U.prac,`insert into reports(reporter_id, question_id, reason) values($1,$2,'spam') returning id`,[U.prac,QID]); ok('zgłoszenie wpisu', !!r.rows?.[0]?.id);
+r=await as(U.prac,`insert into reports(reporter_id, question_id, reason) values($1,$2,'spam')`,[U.prac,QID]); ok('drugie zgłoszenie tej samej osoby odrzucone', !!r.error);
+r=await as(U.admin,`select count(*)::int n from notifications where title like 'Nowe zgłoszenie%'`); ok('admin dostaje powiadomienie o zgłoszeniu', r.rows?.[0]?.n>=1);
+await as(U.dyr,`insert into reports(reporter_id, question_id, reason) values($1,$2,'offensive')`,[U.dyr,QID]);
+await as(RV,`insert into reports(reporter_id, question_id, reason) values($1,$2,'other')`,[RV,QID]);
+r=await as(U.dyr,`select count(*)::int n from questions where id=$1`,[QID]); ok('po 3 zgłoszeniach wpis ukryty', r.rows?.[0]?.n===0);
+r=await as(K,`select is_hidden from questions where id=$1`,[QID]); ok('autor widzi swój ukryty wpis', r.rows?.[0]?.is_hidden===true);
+r=await as(U.prac,`select count(*)::int n from reports`); ok('zgłaszający widzi tylko swoje zgłoszenia', r.rows?.[0]?.n===1);
+r=await db.query(`set role anon`); r=await db.query(`select registration_url from events`).catch(e=>({error:e.message})); await db.exec('reset role'); ok('gość widzi adres zapisów na konferencję', !r.error);
+
+await db.query(`insert into attachments(question_id, path, mime, size_bytes) values($1,$2,'image/jpeg',1000)`,[QID, K+'/a.jpg']);
+await db.query(`delete from auth.users where id=$1`,[K]);
+r=await db.query(`select author_name, author_id from questions where id=$1`,[QID]); ok('po usunięciu konta wpis zostaje bez imienia', r.rows[0]?.author_name==='Użytkownik usunięty' && r.rows[0].author_id===null);
+r=await db.query(`select count(*)::int n from attachments where question_id=$1`,[QID]); ok('po usunięciu konta zdjęcia autora usunięte', r.rows[0].n===0);
+
 if (failed) { console.error(`\n${failed} test(ów) nie przeszło`); process.exit(1); } else console.log('\nWszystkie testy bazy przeszły.');

@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
-import { Badge, Button, Card, ListRow, Screen, Text } from '@/ui';
+import { AppHeader, Badge, Button, Card, ListRow, Screen, Text } from '@/ui';
 
 export default function ProfileScreen() {
   const { status, profile, signOut } = useAuth();
@@ -11,6 +11,7 @@ export default function ProfileScreen() {
   if (status !== 'signedIn' || !profile) {
     return (
       <Screen>
+        <AppHeader />
         <Text variant="h1" accessibilityRole="header">Profil</Text>
         <Card>
           <Text variant="h3">Nie jesteś zalogowany</Text>
@@ -28,6 +29,7 @@ export default function ProfileScreen() {
 
   return (
     <Screen>
+      <AppHeader />
       <Text variant="h1" accessibilityRole="header">{profile.fullName}</Text>
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <Badge tone="bad" text={roleLabel[profile.role]} />
@@ -35,6 +37,7 @@ export default function ProfileScreen() {
       </View>
       <Card style={{ paddingVertical: 0 }}>
         <ListRow title="Program Razem więcej" href="/program" />
+        <ListRow title="Moje pytania" subtitle="Społeczność" href={{ pathname: '/community', params: { filter: 'moje' } }} />
         <ListRow title="Ustawienia konta" subtitle="Wygląd, usuwanie konta" href="/settings" />
         <ListRow title="Regulamin i prywatność" href="/legal" />
       </Card>

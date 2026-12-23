@@ -25,6 +25,9 @@ function Navigation() {
         <Stack.Screen name="verify" />
         <Stack.Screen name="join" />
         <Stack.Screen name="legal/index" />
+        <Stack.Screen name="community/ask" />
+        <Stack.Screen name="community/[id]" />
+        <Stack.Screen name="community/report" />
         <Stack.Screen name="legal/[doc]" />
       </Stack>
     </NavThemeProvider>

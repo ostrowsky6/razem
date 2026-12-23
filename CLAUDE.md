@@ -16,8 +16,11 @@ Ten plik czytają oba Claude Code (twój i kolegi). Trzymaj się go przy każdej
 1. Konferencja: hero, termin, miejsce, agenda, zapis.
 2. Program: widoczny przycisk „Dołącz do programu”, punkty, gwarancje z faktur.
 3. Konto: logowanie, rejestracja, reset hasła, profil, ustawienia (motyw), **usuwanie konta w aplikacji** (wymóg Apple i Google).
+4. Społeczność: inwestorzy (rola klient, w UI „Inwestor”) pytają, wykonawcy odpowiadają; zdjęcia do pytań; **zgłaszanie wpisów, blokowanie autorów, zasady społeczności** (wymóg Apple 1.2). Moderacja w ciągu 24 h (na razie przez panel Supabase).
 
-Na później: Społeczność, urlopy i panel dyrektora, panel administratora. Schemat bazy już je obejmuje, ale UI nie budujemy, dopóki nie wejdą w zakres.
+Zapis na konferencję jest na zewnętrznej stronie: `events.registration_url`.
+
+Na później: urlopy i panel dyrektora, panel administratora. Schemat bazy już je obejmuje, ale UI nie budujemy, dopóki nie wejdą w zakres.
 
 ## Zasady kodu
 

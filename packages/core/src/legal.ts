@@ -25,7 +25,7 @@ export function legalUrls(webBase: string) {
 }
 
 export type LegalSection = { heading: string; paragraphs: string[] };
-export type LegalDoc = { slug: 'prywatnosc' | 'regulamin'; title: string; updated: string; intro: string; sections: LegalSection[] };
+export type LegalDoc = { slug: 'prywatnosc' | 'regulamin' | 'zasady'; title: string; updated: string; intro: string; sections: LegalSection[] };
 
 const UPDATED = '23 grudnia 2026';
 
@@ -48,17 +48,26 @@ export const privacyPolicy: LegalDoc = {
         'Dane konta: imię i nazwisko, adres e-mail, hasło (przechowywane wyłącznie w postaci zaszyfrowanego skrótu).',
         'Dane firmy, jeśli dołączasz do programu: nazwa firmy i NIP.',
         'Dane programu: rola w aplikacji, saldo i historia punktów, zgłoszone gwarancje wraz z numerem i plikiem dokumentu sprzedaży.',
-        'Zapisy na konferencję oraz udzielone i wycofane zgody.',
+        'Wpisy w Społeczności: pytania, odpowiedzi i dołączone zdjęcia, a także zgłoszenia wpisów i lista zablokowanych przez Ciebie osób.',
+        'Udzielone i wycofane zgody.',
         'Aplikacja nie korzysta z reklam, nie śledzi Cię w innych aplikacjach i witrynach i nie zbiera lokalizacji, kontaktów ani danych o zdrowiu.',
       ],
     },
     {
       heading: 'Cele i podstawy przetwarzania',
       paragraphs: [
-        'Prowadzenie konta, udział w programie Razem więcej i obsługa gwarancji: wykonanie umowy (art. 6 ust. 1 lit. b RODO).',
+        'Prowadzenie konta, udział w programie Razem więcej, obsługa gwarancji i Społeczności: wykonanie umowy (art. 6 ust. 1 lit. b RODO).',
+        'Moderacja Społeczności i reagowanie na zgłoszenia: prawnie uzasadniony interes administratora (art. 6 ust. 1 lit. f RODO).',
         'Przechowywanie dokumentów sprzedaży i rozliczeń: obowiązek prawny (art. 6 ust. 1 lit. c RODO).',
         'Bezpieczeństwo aplikacji, zapobieganie nadużyciom i dochodzenie roszczeń: prawnie uzasadniony interes administratora (art. 6 ust. 1 lit. f RODO).',
         'Informacje o nowościach i promocjach: Twoja zgoda (art. 6 ust. 1 lit. a RODO), którą możesz w każdej chwili wycofać.',
+      ],
+    },
+    {
+      heading: 'Co widzą inni użytkownicy',
+      paragraphs: [
+        'W Społeczności inni zalogowani użytkownicy widzą Twoje imię i nazwisko, rolę (np. Wykonawca, Inwestor), treść wpisów i dołączone zdjęcia. Nie pokazujemy adresu e-mail ani danych firmy.',
+        'Nie dodawaj do wpisów danych innych osób, adresów ani zdjęć dokumentów z danymi osobowymi.',
       ],
     },
     {
@@ -72,7 +81,7 @@ export const privacyPolicy: LegalDoc = {
     {
       heading: 'Jak długo przechowujemy dane',
       paragraphs: [
-        'Dane konta przechowujemy do czasu usunięcia konta.',
+        'Dane konta i wpisy w Społeczności przechowujemy do czasu usunięcia konta. Usunięcie konta usuwa też Twoje zdjęcia; treść wpisów zostaje bez Twojego imienia, żeby nie urywać rozmów innych osób.',
         'Po usunięciu konta usuwamy dane osobowe w ciągu 30 dni, w tym z kopii zapasowych. Punkty i gwarancje należą do firmy i zostają na jej koncie bez powiązania z Twoją osobą.',
         'Dokumenty sprzedaży przechowujemy tak długo, jak wymagają przepisy podatkowe i rachunkowe.',
       ],
@@ -136,6 +145,14 @@ export const terms: LegalDoc = {
       ],
     },
     {
+      heading: 'Społeczność',
+      paragraphs: [
+        'W Społeczności inwestorzy zadają pytania, a wykonawcy i doradcy Budmat na nie odpowiadają. Odpowiedzi to porady innych użytkowników, nie wiążąca opinia Budmat.',
+        'Obowiązuje zero tolerancji dla treści obraźliwych, wulgarnych, nękających, dyskryminujących, nielegalnych, spamu i reklam. Szczegóły są w Zasadach społeczności.',
+        'Każdy wpis możesz zgłosić, a każdego użytkownika zablokować. Zgłoszenia rozpatrujemy w ciągu 24 godzin: usuwamy wpisy naruszające zasady, a ich autorów możemy zablokować.',
+      ],
+    },
+    {
       heading: 'Reklamacje i kontakt',
       paragraphs: [
         `Uwagi i reklamacje dotyczące aplikacji lub programu wysyłaj na ${company.supportEmail}. Odpowiadamy w ciągu 14 dni.`,
@@ -151,4 +168,35 @@ export const terms: LegalDoc = {
   ],
 };
 
-export const legalDocs = { prywatnosc: privacyPolicy, regulamin: terms } as const;
+export const communityRules: LegalDoc = {
+  slug: 'zasady',
+  title: 'Zasady społeczności',
+  updated: UPDATED,
+  intro: 'Społeczność Budmat razem więcej to miejsce na rzeczowe pytania o dachy, elewacje i materiały. Pomagamy sobie nawzajem.',
+  sections: [
+    {
+      heading: 'Czego nie publikujemy',
+      paragraphs: [
+        'Treści obraźliwych, wulgarnych, nękających i dyskryminujących.',
+        'Spamu, reklam, linków do sklepów i ofert usług.',
+        'Danych osobowych innych osób, adresów i zdjęć dokumentów z danymi.',
+        'Treści nielegalnych i takich, które mogą komuś zaszkodzić.',
+      ],
+    },
+    {
+      heading: 'Jak dbamy o porządek',
+      paragraphs: [
+        'Każdy wpis możesz zgłosić przyciskiem „Zgłoś”. Zgłoszenia sprawdzamy w ciągu 24 godzin.',
+        'Wpis zgłoszony przez kilka osób znika od razu i czeka na decyzję moderatora.',
+        'Możesz zablokować użytkownika: nie zobaczysz wtedy jego pytań ani odpowiedzi.',
+        'Za łamanie zasad usuwamy wpisy i blokujemy konta.',
+      ],
+    },
+    {
+      heading: 'Dobre pytanie',
+      paragraphs: ['Opisz, co robisz, jaki masz dach lub materiał i dodaj zdjęcie. Wykonawcy odpowiedzą konkretniej.'],
+    },
+  ],
+};
+
+export const legalDocs = { prywatnosc: privacyPolicy, regulamin: terms, zasady: communityRules } as const;
