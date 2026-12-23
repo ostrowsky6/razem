@@ -184,6 +184,16 @@ export function Logo() {
   );
 }
 
+/** Górny pasek z logo Budmat: na każdej zakładce w tym samym miejscu. */
+export function AppHeader({ right }: { right?: ReactNode }) {
+  return (
+    <View style={styles.appHeader} accessibilityRole="header">
+      <Logo />
+      {right ? <View style={{ flexDirection: 'row', gap: space[2] }}>{right}</View> : null}
+    </View>
+  );
+}
+
 export function Chevron({ color, left }: { color: string; left?: boolean }) {
   return (
     <Svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
@@ -194,6 +204,7 @@ export function Chevron({ color, left }: { color: string; left?: boolean }) {
 
 const styles = StyleSheet.create({
   padded: { paddingHorizontal: space[4], paddingTop: space[3] },
+  appHeader: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: space[4], gap: space[2] },
   button: { minHeight: minTouch + 4, borderRadius: radius.md, borderWidth: 2, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[5] },
   buttonText: { fontSize: 16, fontWeight: '700' },

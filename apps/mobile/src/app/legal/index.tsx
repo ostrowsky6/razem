@@ -11,6 +11,7 @@ export default function LegalIndex() {
       <Card style={{ paddingVertical: 0 }}>
         <ListRow title="Polityka prywatności" href="/legal/prywatnosc" />
         <ListRow title="Regulamin aplikacji" href="/legal/regulamin" />
+        <ListRow title="Zasady społeczności" href="/legal/zasady" />
         <ListRow title="Pomoc i kontakt" subtitle={company.supportEmail} onPress={() => Linking.openURL(`mailto:${company.supportEmail}`)} />
       </Card>
       <Text variant="small" color="muted">Te same dokumenty znajdziesz na stronie {urls.privacy.replace(/^https?:\/\//, '').replace(/\/prywatnosc$/, '')}.</Text>

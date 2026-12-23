@@ -1,5 +1,4 @@
 import { company } from '@budmat/core';
-import type { ThemePreference } from '@budmat/theme';
 import { useState } from 'react';
 import { Linking, Switch, View } from 'react-native';
 
@@ -8,21 +7,32 @@ import { BackHeader, Card, ListRow, Notice, Screen, Segmented, Text } from '@/ui
 import { useTheme } from '@/theme/ThemeProvider';
 
 export default function SettingsScreen() {
-  const { preference, setPreference, c } = useTheme();
+  const { preference, setPreference, c, name } = useTheme();
   const { status, marketing, setMarketing } = useAuth();
   const [err, setErr] = useState<string | null>(null);
   return (
     <Screen>
       <BackHeader title="Ustawienia" fallback="/profile" />
       <Card>
-        <Text variant="bodyStrong">Wygląd aplikacji</Text>
-        <Segmented<ThemePreference>
+        <Text variant="bodyStrong" accessibilityRole="header">Wygląd aplikacji</Text>
+        <Segmented<'light' | 'dark'>
           label="Motyw"
-          value={preference}
+          value={name}
           onChange={setPreference}
-          options={[{ value: 'light', label: 'Jasny' }, { value: 'dark', label: 'Ciemny' }, { value: 'system', label: 'Systemowy' }]}
+          options={[{ value: 'light', label: 'Jasny' }, { value: 'dark', label: 'Ciemny' }]}
         />
-        <Text variant="small" color="muted">Systemowy dopasowuje się do ustawień telefonu.</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
+          <View style={{ flex: 1 }}>
+            <Text>Systemowy</Text>
+            <Text variant="small" color="muted">Jasny lub ciemny tak jak w telefonie</Text>
+          </View>
+          <Switch
+            accessibilityLabel="Motyw systemowy"
+            value={preference === 'system'}
+            onValueChange={(v) => setPreference(v ? 'system' : name)}
+            trackColor={{ true: c.accent, false: c.line3 }}
+          />
+        </View>
       </Card>
       {status === 'signedIn' ? (
         <Card>
@@ -42,7 +52,7 @@ export default function SettingsScreen() {
       <Card style={{ paddingVertical: 0 }}>
         <ListRow title="Regulamin i prywatność" href="/legal" />
         <ListRow title="Pomoc i kontakt" subtitle={company.supportEmail} onPress={() => Linking.openURL(`mailto:${company.supportEmail}`)} />
-        {status === 'signedIn' ? <ListRow title="Zmień hasło" subtitle="Wyślemy link na Twój e-mail" href="/reset" /> : null}
+        {status === 'signedIn' ? <ListRow title="Zmień hasło" subtitle="Wyślemy kod lub link na Twój e-mail" href="/reset" /> : null}
         {status === 'signedIn' ? <ListRow title="Usuń konto" danger href="/settings/delete-account" /> : null}
       </Card>
     </Screen>

@@ -17,6 +17,8 @@ Lista tego, co aplikacja już spełnia, co trzeba ustawić przy kontach i co wpi
 | Privacy manifest iOS, brak śledzenia | `app.json` → `ios.privacyManifests` |
 | Szyfrowanie tylko standardowe (HTTPS) | `ios.config.usesNonExemptEncryption: false` |
 | Bez zbędnych uprawnień Androida | `android.permissions: []`, zablokowane mikrofon i nakładki |
+| Treści użytkowników (Apple 1.2, Google UGC): zgłaszanie, blokowanie, zasady, ukrycie po 3 zgłoszeniach, powiadomienie moderatorów | Społeczność, `/legal/zasady`, migracja `20261223050000_community.sql` |
+| Zdjęcia do pytań: dostęp do galerii i aparatu z opisem po polsku | `app.json` → plugin `expo-image-picker` |
 | Tylko telefon (bez zrzutów na iPada) | `ios.supportsTablet: false` |
 | Motyw jasny, ciemny, systemowy; dostępność | `@budmat/theme`, komponenty w `src/ui` |
 | Buildy i wersje | `apps/mobile/eas.json` (numer buildu rośnie sam) |
@@ -40,12 +42,12 @@ Lista tego, co aplikacja już spełnia, co trzeba ustawić przy kontach i co wpi
 
 ## App Store Connect: co wpisać
 
-- **Kategoria**: Biznes. **Ocena wiekowa**: 4+ (brak treści od użytkowników w wersji 1).
+- **Kategoria**: Biznes. **Ocena wiekowa**: w kwestionariuszu zaznacz treści generowane przez użytkowników (Społeczność) z moderacją; wynik zwykle 12+ lub zgodnie z ankietą.
 - **Privacy Policy URL**: `https://<domena>/prywatnosc`. **Support URL**: `https://<domena>/pomoc`.
 - **App Privacy** (dane powiązane z użytkownikiem, bez śledzenia, cel: funkcjonowanie aplikacji):
   - Contact Info: Name, Email Address
   - Identifiers: User ID
-  - User Content: Other User Content (dokumenty sprzedaży przy gwarancjach, kiedy włączymy przesyłanie plików)
+  - User Content: Photos or Videos (zdjęcia do pytań), Other User Content (pytania i odpowiedzi w Społeczności)
   - Tracking: **No**
 - **Export compliance**: aplikacja używa tylko standardowego szyfrowania (HTTPS), ustawione w buildzie.
 - **Sign in with Apple** nie jest wymagane: logowanie wyłącznie e-mailem i hasłem, bez Google czy Facebooka.
@@ -57,9 +59,9 @@ Lista tego, co aplikacja już spełnia, co trzeba ustawić przy kontach i co wpi
 
 - **Kategoria**: Biznes. **Grupa docelowa**: 18+ (aplikacja dla firm, nie dla dzieci).
 - **Reklamy**: nie. **Dostęp do aplikacji**: część funkcji wymaga logowania → podaj konto recenzenta jak wyżej.
-- **Ocena treści (IARC)**: brak przemocy, treści od użytkowników, zakupów; wynik PEGI 3.
+- **Ocena treści (IARC)**: zaznacz, że użytkownicy mogą się komunikować i udostępniać treści (Społeczność), z moderacją i blokowaniem; brak przemocy i zakupów.
 - **Bezpieczeństwo danych (Data safety)**:
-  - Zbierane: Dane osobowe (imię i nazwisko, e-mail, identyfikatory użytkownika); Pliki i dokumenty (gdy włączymy przesyłanie dokumentów sprzedaży)
+  - Zbierane: Dane osobowe (imię i nazwisko, e-mail, identyfikatory użytkownika); Zdjęcia (do pytań w Społeczności); Wiadomości w aplikacji (pytania i odpowiedzi)
   - Udostępniane podmiotom trzecim: nie
   - Cel: funkcje aplikacji, zarządzanie kontem
   - Szyfrowanie w transmisji: tak
@@ -83,6 +85,6 @@ npx eas-cli submit --platform android --latest  # ścieżka testów wewnętrznyc
 
 ## Do zrobienia przed wersją 1
 
-- Zapis na konferencję (zakres wersji 1).
+- Adres strony zapisów na konferencję: `update events set registration_url = 'https://...'`.
 - Formularz zgłaszania gwarancji ze zdjęciem lub plikiem dokumentu sprzedaży (zakres wersji 1). Po dodaniu: uprawnienie do zdjęć z opisem po polsku i aktualizacja formularzy prywatności.
 - Logowanie i rejestracja na stronie (wersja webowa).

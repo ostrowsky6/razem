@@ -4,7 +4,7 @@ import { View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
 import { useProgram } from '@/data/useProgram';
-import { Badge, Button, Card, Notice, Screen, Text } from '@/ui';
+import { AppHeader, Badge, Button, Card, Notice, Screen, Text } from '@/ui';
 
 const pl = new Intl.NumberFormat('pl-PL');
 
@@ -41,6 +41,7 @@ export default function ProgramScreen() {
   const { data, error } = useProgram(member);
   return (
     <Screen>
+      <AppHeader />
       <Text variant="label" color="accentInk">Razem więcej</Text>
       <Text variant="h1" accessibilityRole="header">Program</Text>
       {member ? (
