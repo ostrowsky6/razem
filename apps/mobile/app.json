@@ -126,6 +126,14 @@
           "cameraPermission": "Aplikacja potrzebuje aparatu, żeby zrobić zdjęcie do pytania w Społeczności.",
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Aplikacja używa lokalizacji tylko po to, żeby pokazać najbliższy oddział Budmat. Lokalizacja nie jest nigdzie wysyłana.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isIosBackgroundLocationEnabled": false
+        }
       ]
     ],
     "experiments": {

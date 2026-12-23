@@ -28,6 +28,15 @@ function Navigation() {
         <Stack.Screen name="community/ask" />
         <Stack.Screen name="community/[id]" />
         <Stack.Screen name="community/report" />
+        <Stack.Screen name="conference" />
+        <Stack.Screen name="branches" />
+        <Stack.Screen name="card" />
+        <Stack.Screen name="rewards" />
+        <Stack.Screen name="orders/index" />
+        <Stack.Screen name="orders/[id]" />
+        <Stack.Screen name="complaints/index" />
+        <Stack.Screen name="complaints/new" />
+        <Stack.Screen name="warranty/new" />
         <Stack.Screen name="legal/[doc]" />
       </Stack>
     </NavThemeProvider>

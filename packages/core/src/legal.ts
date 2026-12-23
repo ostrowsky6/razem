@@ -49,8 +49,11 @@ export const privacyPolicy: LegalDoc = {
         'Dane firmy, jeśli dołączasz do programu: nazwa firmy i NIP.',
         'Dane programu: rola w aplikacji, saldo i historia punktów, zgłoszone gwarancje wraz z numerem i plikiem dokumentu sprzedaży.',
         'Wpisy w Społeczności: pytania, odpowiedzi i dołączone zdjęcia, a także zgłoszenia wpisów i lista zablokowanych przez Ciebie osób.',
+        'Reklamacje wraz ze zdjęciami, zamówienia złożone w Budmat (numer, status, planowana dostawa) oraz wymiany punktów na nagrody.',
+        'Kod karty wykonawcy przypisany do firmy, który pokazujesz przy kasie.',
         'Udzielone i wycofane zgody.',
-        'Aplikacja nie korzysta z reklam, nie śledzi Cię w innych aplikacjach i witrynach i nie zbiera lokalizacji, kontaktów ani danych o zdrowiu.',
+        'Lokalizację telefonu aplikacja wykorzystuje tylko na Twoją prośbę, żeby wskazać najbliższy oddział: obliczenie odbywa się na urządzeniu, a lokalizacja nie jest nigdzie wysyłana ani zapisywana.',
+        'Aplikacja nie korzysta z reklam, nie śledzi Cię w innych aplikacjach i witrynach i nie zbiera kontaktów ani danych o zdrowiu.',
       ],
     },
     {
@@ -139,6 +142,7 @@ export const terms: LegalDoc = {
       heading: 'Program Razem więcej',
       paragraphs: [
         'Do programu dołącza firma. Wniosek z nazwą firmy i NIP sprawdza Budmat. O decyzji informujemy w aplikacji.',
+        'Punkty można wymienić na nagrody z katalogu w aplikacji. Przy wymianie punkty są od razu odejmowane; jeśli Budmat nie może wydać nagrody, punkty wracają na konto.',
         'Firma zbiera punkty za zakupy w Budmat potwierdzone dokumentem sprzedaży. Sposób naliczania punktów i dostępne nagrody Budmat podaje w aplikacji i może je zmieniać z wyprzedzeniem co najmniej 14 dni. Zebrane punkty nie przepadają z powodu takiej zmiany.',
         'Gwarancję zgłaszasz na podstawie dokumentu sprzedaży. Zgłoszenie w aplikacji nie zmienia warunków gwarancji producenta.',
         'Punkty nie podlegają wymianie na gotówkę.',

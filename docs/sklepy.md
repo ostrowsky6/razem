@@ -19,6 +19,8 @@ Lista tego, co aplikacja już spełnia, co trzeba ustawić przy kontach i co wpi
 | Bez zbędnych uprawnień Androida | `android.permissions: []`, zablokowane mikrofon i nakładki |
 | Treści użytkowników (Apple 1.2, Google UGC): zgłaszanie, blokowanie, zasady, ukrycie po 3 zgłoszeniach, powiadomienie moderatorów | Społeczność, `/legal/zasady`, migracja `20261223050000_community.sql` |
 | Zdjęcia do pytań: dostęp do galerii i aparatu z opisem po polsku | `app.json` → plugin `expo-image-picker` |
+| Lokalizacja tylko „podczas używania”, do wskazania najbliższego oddziału, nie wysyłana | `app.json` → plugin `expo-location` |
+| Mapa oddziałów: iOS Apple Maps, Android Google Maps | `react-native-maps`; **przed buildem na Androida** dodaj klucz Google Maps: `android.config.googleMaps.apiKey` w `app.json` |
 | Tylko telefon (bez zrzutów na iPada) | `ios.supportsTablet: false` |
 | Motyw jasny, ciemny, systemowy; dostępność | `@budmat/theme`, komponenty w `src/ui` |
 | Buildy i wersje | `apps/mobile/eas.json` (numer buildu rośnie sam) |
@@ -48,6 +50,8 @@ Lista tego, co aplikacja już spełnia, co trzeba ustawić przy kontach i co wpi
   - Contact Info: Name, Email Address
   - Identifiers: User ID
   - User Content: Photos or Videos (zdjęcia do pytań), Other User Content (pytania i odpowiedzi w Społeczności)
+  - Lokalizacja: nie zaznaczaj (używana tylko na urządzeniu, nie trafia na serwer)
+  - Purchases: Purchase History (zamówienia i wymiany nagród powiązane z firmą)
   - Tracking: **No**
 - **Export compliance**: aplikacja używa tylko standardowego szyfrowania (HTTPS), ustawione w buildzie.
 - **Sign in with Apple** nie jest wymagane: logowanie wyłącznie e-mailem i hasłem, bez Google czy Facebooka.
@@ -62,6 +66,8 @@ Lista tego, co aplikacja już spełnia, co trzeba ustawić przy kontach i co wpi
 - **Ocena treści (IARC)**: zaznacz, że użytkownicy mogą się komunikować i udostępniać treści (Społeczność), z moderacją i blokowaniem; brak przemocy i zakupów.
 - **Bezpieczeństwo danych (Data safety)**:
   - Zbierane: Dane osobowe (imię i nazwisko, e-mail, identyfikatory użytkownika); Zdjęcia (do pytań w Społeczności); Wiadomości w aplikacji (pytania i odpowiedzi)
+  - Aktywność w aplikacji: historia zakupów (zamówienia, wymiany nagród)
+  - Lokalizacja: nie zbierana (przetwarzana tylko na urządzeniu)
   - Udostępniane podmiotom trzecim: nie
   - Cel: funkcje aplikacji, zarządzanie kontem
   - Szyfrowanie w transmisji: tak

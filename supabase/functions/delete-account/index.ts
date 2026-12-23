@@ -28,9 +28,11 @@ Deno.serve(async (req) => {
   if (whoErr || !who.user) return json(401, { error: 'Sesja wygasła. Zaloguj się ponownie.' });
   const uid = who.user.id;
 
-  // Pliki użytkownika w Społeczności (folder = id użytkownika).
-  const { data: files } = await admin.storage.from('community').list(uid, { limit: 1000 });
-  if (files?.length) await admin.storage.from('community').remove(files.map((f) => `${uid}/${f.name}`));
+  // Pliki użytkownika w Społeczności i reklamacjach (folder = id użytkownika).
+  for (const bucket of ['community', 'complaints']) {
+    const { data: files } = await admin.storage.from(bucket).list(uid, { limit: 1000 });
+    if (files?.length) await admin.storage.from(bucket).remove(files.map((f) => `${uid}/${f.name}`));
+  }
 
   const { error: delErr } = await admin.auth.admin.deleteUser(uid);
   if (delErr) return json(500, { error: 'Nie udało się usunąć konta. Spróbuj ponownie później.' });
