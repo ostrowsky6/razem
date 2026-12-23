@@ -18,6 +18,9 @@ Ten plik czytają oba Claude Code (twój i kolegi). Trzymaj się go przy każdej
 3. Konto: logowanie, rejestracja, reset hasła, profil, ustawienia (motyw), **usuwanie konta w aplikacji** (wymóg Apple i Google).
 4. Społeczność: inwestorzy (rola klient, w UI „Inwestor”) pytają, wykonawcy odpowiadają; zdjęcia do pytań; **zgłaszanie wpisów, blokowanie autorów, zasady społeczności** (wymóg Apple 1.2). Moderacja w ciągu 24 h (na razie przez panel Supabase).
 
+5. Start (centrum jak w InPost): punkty, karta wykonawcy (QR z `companies.member_code`), aktywne zamówienie, kafelki: zamówienia, gwarancje, reklamacje, oddziały, Społeczność, konferencja.
+6. Oddziały (`branches`, mapa + najbliższy), nagrody za punkty (`rewards`, `redeem_reward`, `set_redemption_status`), zamówienia i statusy dostaw (`orders`, `order_events`; zapis tylko admin/serwer, docelowo integracja z systemem sprzedaży), reklamacje ze zdjęciami (`complaints`), gwarancje ze zdjęciem faktury.
+
 Zapis na konferencję jest na zewnętrznej stronie: `events.registration_url`.
 
 Na później: urlopy i panel dyrektora, panel administratora. Schemat bazy już je obejmuje, ale UI nie budujemy, dopóki nie wejdą w zakres.

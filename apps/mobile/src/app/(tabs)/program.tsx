@@ -56,7 +56,12 @@ export default function ProgramScreen() {
             <Text variant="display">{pl.format(data.points)} <Text color="muted">pkt</Text></Text>
             {data.lastAward > 0 ? <Text variant="small" color="okInk">+{pl.format(data.lastAward)} pkt w ostatnich 30 dniach</Text> : null}
           </Card>
+          <View style={{ flexDirection: 'row', gap: space[2] }}>
+            <View style={{ flex: 1 }}><Button title="Karta wykonawcy" onPress={() => router.push('/card')} /></View>
+            <View style={{ flex: 1 }}><Button title="Nagrody" variant="secondary" onPress={() => router.push('/rewards')} /></View>
+          </View>
           <Text variant="h2" accessibilityRole="header">Gwarancje</Text>
+          <Button title="Zgłoś gwarancję" variant="secondary" onPress={() => router.push('/warranty/new')} />
           {data.warranties.length === 0 ? <Text color="muted">Nie masz jeszcze zgłoszonych gwarancji.</Text> : null}
           {data.warranties.map((w) => (
             <Card key={w.id} style={{ flexDirection: 'row', alignItems: 'center' }}>

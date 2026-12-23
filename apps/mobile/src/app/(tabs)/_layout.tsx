@@ -11,8 +11,8 @@ export default function TabsLayout() {
       iconColor={{ default: c.muted, selected: c.accent }}
       labelStyle={{ default: { color: c.muted }, selected: { color: c.accent } }}>
       <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>Konferencja</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon src={require('@/assets/images/tabs/conference.png')} renderingMode="template" />
+        <NativeTabs.Trigger.Label>Start</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon src={require('@/assets/images/tabs/home.png')} renderingMode="template" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="program">
         <NativeTabs.Trigger.Label>Program</NativeTabs.Trigger.Label>

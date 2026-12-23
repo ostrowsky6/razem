@@ -27,4 +27,14 @@ begin
       (v_company, v_uid, 'Panele elewacyjne', 'FV/11/2026/101', '2026-11-20', 'pending', null);
     insert into public.points_ledger (company_id, user_id, amount, reason) values (v_company, v_uid, 120, 'Zakupy: FV/12/2026/123');
   end if;
+
+  if not exists (select 1 from public.orders where company_id = v_company) then
+    insert into public.orders (company_id, number, summary, branch_id, delivery_address, planned_date)
+      values (v_company, 'ZAM/2026/12/014', 'Blachodachówka modułowa, 120 m², obróbki i wkręty', 'gostynin', 'Budowa: ul. Leśna 4, Gostynin', current_date + 1);
+    update public.orders set status = 'processing' where company_id = v_company and number = 'ZAM/2026/12/014';
+    update public.orders set status = 'shipping' where company_id = v_company and number = 'ZAM/2026/12/014';
+    insert into public.orders (company_id, number, summary, branch_id, delivery_address, planned_date)
+      values (v_company, 'ZAM/2026/12/009', 'System rynnowy 125/90, 24 mb', 'sierpc', 'Odbiór w oddziale', current_date - 6);
+    update public.orders set status = 'delivered' where company_id = v_company and number = 'ZAM/2026/12/009';
+  end if;
 end $$;

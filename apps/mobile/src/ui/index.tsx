@@ -43,11 +43,12 @@ export function Card({ children, style }: { children: ReactNode; style?: StylePr
   return <View style={[styles.card, { backgroundColor: c.surface, borderColor: c.line }, style]}>{children}</View>;
 }
 
-export function Button({ title, onPress, variant = 'primary', loading, disabled, ...rest }: Omit<PressableProps, 'children'> & { title: string; variant?: 'primary' | 'secondary' | 'danger'; loading?: boolean }) {
+export function Button({ title, onPress, variant = 'primary', loading, disabled, ...rest }: Omit<PressableProps, 'children'> & { title: string; variant?: 'primary' | 'secondary' | 'danger' | 'onDark'; loading?: boolean }) {
   const { c } = useTheme();
+  // onDark: na stałym granatowym tle (karta punktów, hero) — biały obrys i tekst w obu motywach.
   const bg = variant === 'primary' ? c.accent : 'transparent';
-  const fg = variant === 'primary' ? c.onAccent : variant === 'danger' ? c.accentInk : c.ink;
-  const border = variant === 'secondary' ? c.ink : variant === 'danger' ? c.accentInk : 'transparent';
+  const fg = variant === 'primary' ? c.onAccent : variant === 'danger' ? c.accentInk : variant === 'onDark' ? '#FFFFFF' : c.ink;
+  const border = variant === 'secondary' ? c.ink : variant === 'danger' ? c.accentInk : variant === 'onDark' ? '#FFFFFF' : 'transparent';
   return (
     <Pressable
       accessibilityRole="button"
@@ -184,6 +185,25 @@ export function Logo() {
   );
 }
 
+/** Kafelek na ekranie Start: tytuł, krótki opis, opcjonalny licznik. */
+export function Tile({ title, subtitle, href, onPress, badge }: { title: string; subtitle?: string; href?: Href; onPress?: () => void; badge?: string | number }) {
+  const { c } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={[title, subtitle, badge ? `${badge}` : ''].filter(Boolean).join('. ')}
+      onPress={onPress ?? (href ? () => router.push(href) : undefined)}
+      style={({ pressed }) => [styles.tile, { backgroundColor: c.surface, borderColor: c.line, opacity: pressed ? 0.85 : 1 }]}>
+      <View style={[styles.tileBar, { backgroundColor: c.accent }]} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2] }}>
+        <Text variant="bodyStrong" style={{ flex: 1 }}>{title}</Text>
+        {badge ? <Badge tone="accent" text={String(badge)} /> : null}
+      </View>
+      {subtitle ? <Text variant="small" color="muted" numberOfLines={2}>{subtitle}</Text> : null}
+    </Pressable>
+  );
+}
+
 /** Górny pasek z logo Budmat: na każdej zakładce w tym samym miejscu. */
 export function AppHeader({ right }: { right?: ReactNode }) {
   return (
@@ -204,6 +224,8 @@ export function Chevron({ color, left }: { color: string; left?: boolean }) {
 
 const styles = StyleSheet.create({
   padded: { paddingHorizontal: space[4], paddingTop: space[3] },
+  tile: { flexBasis: '47%', flexGrow: 1, minHeight: 96, borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: space[4], gap: space[1], overflow: 'hidden' },
+  tileBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4 },
   appHeader: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   card: { borderRadius: radius.lg, borderWidth: StyleSheet.hairlineWidth, padding: space[4], gap: space[2] },
   button: { minHeight: minTouch + 4, borderRadius: radius.md, borderWidth: 2, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[5] },

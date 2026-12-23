@@ -116,4 +116,40 @@ await db.query(`delete from auth.users where id=$1`,[K]);
 r=await db.query(`select author_name, author_id from questions where id=$1`,[QID]); ok('po usunięciu konta wpis zostaje bez imienia', r.rows[0]?.author_name==='Użytkownik usunięty' && r.rows[0].author_id===null);
 r=await db.query(`select count(*)::int n from attachments where question_id=$1`,[QID]); ok('po usunięciu konta zdjęcia autora usunięte', r.rows[0].n===0);
 
+// ---------- oddziały, karta, nagrody, zamówienia, reklamacje ----------
+r=await db.query(`set role anon`); r=await db.query(`select count(*)::int n from branches`).catch(e=>({error:e.message})); await db.exec('reset role'); ok('gość widzi oddziały', r.rows?.[0]?.n===5);
+r=await as(RV,`select member_code from companies`); ok('firma ma kod karty wykonawcy', /^BM\d{8}$/.test(r.rows?.[0]?.member_code ?? ''));
+const RW=(await db.query(`insert into rewards(title, points_cost) values('Kurtka robocza',1000),('Wiertarka',5000) returning id`)).rows;
+r=await as(RV,`select redeem_reward($1)`,[RW[1].id]); ok('za mało punktów: wymiana odrzucona', !!r.error);
+r=await as(RV,`select redeem_reward($1) id`,[RW[0].id]); ok('wymiana nagrody', !!r.rows?.[0]?.id);
+const RDM=r.rows?.[0]?.id;
+r=await as(RV,`select points from companies`); ok('punkty odjęte (1240 → 240)', r.rows?.[0]?.points===240);
+r=await as(RV,`select count(*)::int n from points_ledger where amount=-1000`); ok('wymiana w historii punktów', r.rows?.[0]?.n===1);
+r=await as(F,`select count(*)::int n from reward_redemptions`); ok('inna firma nie widzi cudzych wymian', r.rows?.[0]?.n===0);
+r=await as(RV,`select set_redemption_status($1,'rejected')`,[RDM]); ok('wykonawca nie zmienia statusu wymiany', !!r.error);
+r=await as(U.admin,`select set_redemption_status($1,'rejected','Brak na stanie')`,[RDM]); ok('admin odrzuca wymianę', !r.error);
+r=await as(RV,`select points from companies`); ok('odrzucenie zwraca punkty', r.rows?.[0]?.points===1240);
+r=await as(RV,`update companies set points=99999 returning 1`); ok('firma nie dopisze sobie punktów', (r.rows?.length??0)===0 || !!r.error);
+const RVC=(await db.query(`select company_id from profiles where id=$1`,[RV])).rows[0].company_id;
+r=await as(RV,`insert into orders(company_id, number) values($1,'ZAM/1')`,[RVC]); ok('klient nie tworzy zamówień', !!r.error);
+const OID=(await db.query(`insert into orders(company_id, number, summary) values($1,'ZAM/2026/12/001','Blachodachówka 120 m²') returning id`,[RVC])).rows[0].id;
+await db.query(`update orders set status='shipping' where id=$1`,[OID]);
+r=await as(RV,`select o.status::text s, (select count(*)::int from order_events e where e.order_id=o.id) n from orders o where o.number='ZAM/2026/12/001'`); ok('firma widzi zamówienie i historię statusów', r.rows?.[0]?.s==='shipping' && r.rows[0].n===2);
+r=await as(RV,`select count(*)::int n from notifications where title like 'Zamówienie %'`); ok('zmiana statusu zamówienia powiadamia firmę', r.rows?.[0]?.n>=2);
+r=await as(F,`select count(*)::int n from orders`); ok('inna firma nie widzi cudzych zamówień', r.rows?.[0]?.n===0);
+r=await as(RV,`insert into complaints(user_id, product, description, order_id) values($1,'Rynna 125 mm','Pęknięte złączki w dostawie.',$2) returning id, company_id, status::text`,[RV,OID]);
+ok('reklamacja zgłoszona, firma przypisana przez bazę', r.rows?.[0]?.company_id===RVC && r.rows[0].status==='new');
+const CID=r.rows?.[0]?.id;
+r=await as(RV,`insert into complaints(user_id, product, description, status) values($1,'X','Próbuję od razu uznać',$2)`,[RV,'accepted']); ok('nie można zgłosić od razu uznanej reklamacji', !!r.error);
+r=await as(F,`select count(*)::int n from complaints`); ok('obcy nie widzą reklamacji', r.rows?.[0]?.n===0);
+r=await as(RV,`update complaints set status='accepted' where id=$1 returning 1`,[CID]); ok('zgłaszający nie zmienia statusu reklamacji', (r.rows?.length??0)===0 || !!r.error);
+await as(U.admin,`update complaints set status='in_review', response='Sprawdzamy dostawę' where id=$1`,[CID]);
+r=await as(RV,`select count(*)::int n from notifications where title like 'Reklamacja:%'`); ok('zmiana statusu reklamacji powiadamia zgłaszającego', r.rows?.[0]?.n===1);
+r=await as(F,`insert into complaint_files(complaint_id, path, mime, size_bytes) values($1,$2,'image/jpeg',100)`,[CID, F+'/x.jpg']); ok('nie dodasz zdjęcia do cudzej reklamacji', !!r.error);
+r=await as(RV,`insert into warranties(company_id, submitted_by, product, document_no) values($1,$2,'Okno dachowe','FV/1') returning status::text`,[RVC,RV]); ok('wykonawca zgłasza gwarancję', r.rows?.[0]?.status==='pending');
+r=await as(RV,`insert into warranties(company_id, submitted_by, product, document_no, status) values($1,$2,'X','FV/2','active')`,[RVC,RV]); ok('nie zgłosisz od razu aktywnej gwarancji', !!r.error);
+
+r=await as(RV,`select count(*)::int n from orders where number like 'ZAM/2026/12/0__' and number<>'ZAM/2026/12/001'`); ok('konto recenzenta ma przykładowe zamówienia', r.rows?.[0]?.n===2);
+r=await as(RV,`select count(*)::int n from rewards`); ok('katalog nagród widoczny dla zalogowanych', r.rows?.[0]?.n>=3);
+
 if (failed) { console.error(`\n${failed} test(ów) nie przeszło`); process.exit(1); } else console.log('\nWszystkie testy bazy przeszły.');

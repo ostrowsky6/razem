@@ -32,3 +32,12 @@ insert into public.agenda_items (event_id, starts_at, title, sort) values
   ('00000000-0000-0000-0000-000000000001','12:00','Lunch',4),
   ('00000000-0000-0000-0000-000000000001','13:00','Warsztaty dla wykonawców',5),
   ('00000000-0000-0000-0000-000000000001','15:00','Program Razem więcej',6);
+
+-- Przykładowe nagrody (do zastąpienia katalogiem od Budmat)
+insert into public.rewards (title, description, points_cost, sort)
+select * from (values
+  ('Kurtka robocza Budmat', 'Przykładowa nagroda: ocieplana kurtka z logo programu.', 800, 1),
+  ('Zestaw narzędzi dekarskich', 'Przykładowa nagroda: nożyce, zaginarka, młotek dekarski.', 1500, 2),
+  ('Bon 500 zł na materiały', 'Przykładowa nagroda: do wykorzystania w oddziałach Budmat.', 4000, 3)
+) v(title, description, points_cost, sort)
+where not exists (select 1 from public.rewards);
