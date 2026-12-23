@@ -57,7 +57,7 @@ Lista tego, co aplikacja już spełnia, co trzeba ustawić przy kontach i co wpi
 - **Sign in with Apple** nie jest wymagane: logowanie wyłącznie e-mailem i hasłem, bez Google czy Facebooka.
 - **Notatka dla recenzenta** (App Review Information):
 
-  > Konto testowe: recenzja@budmat.com / [hasło]. To konto należy do firmy już przyjętej do programu, więc widać punkty i gwarancje. Nowe konta firmowe czekają na zatwierdzenie przez Budmat (weryfikacja NIP). Informacje o konferencji są dostępne bez logowania. Usuwanie konta: Profil → Ustawienia konta → Usuń konto.
+  > Konto testowe: recenzja@budmat.com / [hasło]. To konto należy do firmy już przyjętej do programu, więc widać punkty i gwarancje. Nowe konta firmowe czekają na zatwierdzenie przez Budmat (weryfikacja NIP). Cała zawartość aplikacji wymaga logowania (program dla klientów Budmat); przed zalogowaniem dostępne są rejestracja, reset hasła oraz regulamin i polityka prywatności. Usuwanie konta: Profil → Ustawienia konta → Usuń konto.
 
 ## Google Play Console: co wpisać
 
@@ -94,3 +94,9 @@ npx eas-cli submit --platform android --latest  # ścieżka testów wewnętrznyc
 - Adres strony zapisów na konferencję: `update events set registration_url = 'https://...'`.
 - Formularz zgłaszania gwarancji ze zdjęciem lub plikiem dokumentu sprzedaży (zakres wersji 1). Po dodaniu: uprawnienie do zdjęć z opisem po polsku i aktualizacja formularzy prywatności.
 - Logowanie i rejestracja na stronie (wersja webowa).
+
+## Logowanie i maile
+
+- Aplikacja i web pokazują treść dopiero po zalogowaniu: hasłem albo 6-cyfrowym kodem z maila (`signInWithOtp` + `verifyOtp`, `shouldCreateUser: false`).
+- Kod w mailu pojawi się dopiero po podpięciu własnego SMTP w Supabase i wgraniu szablonów z `supabase/templates/` (zawierają `{{ .Token }}`). Domyślne maile Supabase mają tylko link.
+- W Supabase → Authentication → Providers → Email ustaw długość kodu na 6 cyfr.

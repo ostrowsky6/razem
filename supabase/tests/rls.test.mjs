@@ -53,7 +53,7 @@ r=await as(U.prac,`insert into answers(question_id,author_id,body) values($1,$2,
 r=await as(U.dyr,`insert into answers(question_id,author_id,body) values($1,$2,'Minimum 9 stopni') returning id`,[qid,U.dyr]); ok('dyrektor odpowiada', !!r.rows?.length);
 r=await as(U.prac,`select title from notifications where title like 'Nowa odpowiedź%'`); ok('autor pytania dostaje powiadomienie o odpowiedzi', r.rows?.length===1);
 await db.query(`delete from auth.users where id=$1`,[U.obcy]); r=await db.query(`select count(*)::int n from profiles where id=$1`,[U.obcy]); ok('usunięcie konta usuwa profil (kaskada)', r.rows[0].n===0);
-r=await db.query(`select count(*)::int n from agenda_items`); ok('seed: agenda konferencji', r.rows[0].n===6);
+r=await db.query(`select count(*)::int n from agenda_items`); ok('agenda konferencji 2027 (5 punktów)', r.rows[0].n===5);
 
 // ---- wnioski o dołączenie do programu ----
 const K='00000000-0000-0000-0000-0000000000e1', F='00000000-0000-0000-0000-0000000000f1';

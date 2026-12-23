@@ -27,7 +27,7 @@ export function SiteHeader() {
           <img src="/logo.png" alt="Budmat" width={162} height={24} className="dark-hide h-6 w-auto" />
           <img src="/logo-dark.png" alt="" aria-hidden width={162} height={24} className="light-hide h-6 w-auto" />
         </Link>
-        <nav aria-label="Główna nawigacja" className="hidden items-center gap-1 lg:flex">
+        <nav aria-label="Główna nawigacja" className={`${status === 'signedIn' ? 'lg:flex' : ''} hidden items-center gap-1`}>
           {nav.map((n) => (
             <Link key={n.href} href={n.href} aria-current={active(n.href) ? 'page' : undefined}
               className={`relative flex h-16 items-center px-4 text-[17px] ${active(n.href) ? 'font-bold text-bm-accent-ink' : 'text-bm-ink hover:text-bm-accent-ink'}`}>
@@ -45,7 +45,7 @@ export function SiteHeader() {
               <Link href="/rejestracja" className="chamfer-btn hidden h-10 items-center bg-bm-accent px-6 text-[15px] font-bold text-bm-on-accent sm:flex">Dołącz do programu</Link>
             </>
           ) : null}
-          <button type="button" aria-expanded={open} aria-controls="menu-mobile" onClick={() => setOpen(!open)} className="flex h-11 w-11 items-center justify-center rounded-lg border border-bm-line-3 lg:hidden" aria-label="Menu">
+          <button type="button" aria-expanded={open} aria-controls="menu-mobile" onClick={() => setOpen(!open)} className={`${status === 'signedIn' ? 'flex' : 'hidden'} h-11 w-11 items-center justify-center rounded-lg border border-bm-line-3 lg:hidden`} aria-label="Menu">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><path d={open ? 'M6 6l12 12M18 6L6 18' : 'M4 7h16M4 12h16M4 17h16'} /></svg>
           </button>
         </div>

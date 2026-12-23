@@ -1,4 +1,5 @@
 'use client';
+import { budmatFacts, countdown, plural } from '@budmat/core';
 import { useEffect, useState } from 'react';
 
 import { useAuth } from '@/components/AuthProvider';
@@ -24,6 +25,10 @@ export function ConferenceView() {
   const { status, profile } = useAuth();
   const [e, setE] = useState<EventData>(demoEvent);
   useEffect(() => { getEvent().then(setE); }, []);
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => { setNow(Date.now()); const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  const left = now ? countdown(e.startsAt, now) : null;
+  const [open, setOpen] = useState<number | null>(0);
   const member = !!profile?.companyName;
 
   return (
@@ -34,9 +39,19 @@ export function ConferenceView() {
           <div className="relative flex max-w-[860px] flex-col items-start gap-6">
             <span className="chamfer-btn inline-flex h-[30px] items-center bg-[#B3141F] px-3.5 text-sm font-bold">Nadchodzące wydarzenie</span>
             <h1 className="text-5xl font-black leading-none tracking-tight lg:text-[72px]">
-              Konferencja Budmat<br /><span className="bg-gradient-to-r from-[#FF5A66] to-[#FF9AA2] bg-clip-text text-transparent">razem więcej</span>
+              <span className="font-light">Razem</span><br /><span className="font-black">więcej.</span>
             </h1>
-            <p className="max-w-[600px] text-xl leading-relaxed text-[#D5D9E8]">{e.description}</p>
+            <p className="max-w-[600px] text-xl leading-relaxed text-[#D5D9E8]">Konferencja Budmat 2027. {e.description}</p>
+            {left ? (
+              <div role="timer" aria-label={`Do konferencji zostało ${left.days} dni, ${left.hours} godzin, ${left.minutes} minut`} className="flex gap-3">
+                {[[left.days, plural(left.days, 'dzień', 'dni', 'dni')], [left.hours, plural(left.hours, 'godzina', 'godziny', 'godzin')], [left.minutes, 'min'], [left.seconds, 's']].map(([n, l]) => (
+                  <div key={String(l)} className="flex w-24 flex-col items-center rounded-2xl border border-white/15 bg-white/10 py-3">
+                    <b className="text-4xl font-extrabold tabular-nums">{String(n).padStart(l === 'min' || l === 's' ? 2 : 1, '0')}</b>
+                    <span className="text-sm text-[#C9CEDD]">{l}</span>
+                  </div>
+                ))}
+              </div>
+            ) : null}
             <div className="flex flex-wrap gap-8">
               <Fact kind="date" label="Termin" value={e.date} />
               <Fact kind="place" label="Miejsce" value={e.venue} />
@@ -62,12 +77,17 @@ export function ConferenceView() {
 
       <Container className="grid gap-8 py-8 lg:grid-cols-[minmax(0,1fr)_420px]">
         <Card as="section" className="flex flex-col self-start">
-          <h2 id="agenda" className="scroll-mt-24 text-3xl font-black">Agenda</h2>
+          <h2 id="agenda" className="scroll-mt-24 text-3xl font-black">Co przed nami</h2>
           <ol className="mt-3">
             {e.agenda.map((a, i) => (
-              <li key={a.time + a.title} className={`flex min-h-14 items-center gap-6 ${i ? 'border-t border-bm-line' : ''}`}>
-                <b className="w-16 shrink-0 text-xl text-bm-accent-ink">{a.time}</b>
-                <span className="text-lg">{a.title}</span>
+              <li key={a.time + a.title} className={i ? 'border-t border-bm-line' : ''}>
+                <button type="button" aria-expanded={open === i} aria-controls={`ag-${i}`} disabled={!a.description} onClick={() => setOpen(open === i ? null : i)}
+                  className="flex min-h-16 w-full items-center gap-6 text-left">
+                  <b className="w-16 shrink-0 text-xl tabular-nums text-bm-accent-ink">{a.time}</b>
+                  <span className="flex-1 text-lg font-bold">{a.title}</span>
+                  {a.description ? <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden className={`shrink-0 text-bm-muted transition-transform duration-200 ${open === i ? 'rotate-180' : ''}`}><path d="m6 9 6 6 6-6" /></svg> : null}
+                </button>
+                {open === i && a.description ? <p id={`ag-${i}`} className="-mt-1 pb-5 pl-[88px] pr-8 text-bm-ink-2">{a.description}</p> : null}
               </li>
             ))}
           </ol>
@@ -92,6 +112,14 @@ export function ConferenceView() {
             <ButtonLink href="/oddzialy" variant="ghost" className="mt-3 !px-0">Zobacz oddziały →</ButtonLink>
           </Card>
         </aside>
+      </Container>
+      <Container className="pb-4">
+        <h2 className="text-3xl font-light">Dlaczego <b className="font-black">Budmat?</b></h2>
+        <ul className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {budmatFacts.map((f) => (
+            <li key={f.value} className="chamfer-card bg-bm-surface p-6"><b className="block text-3xl font-black">{f.value}</b><span className="text-bm-muted">{f.label}</span></li>
+          ))}
+        </ul>
       </Container>
     </>
   );

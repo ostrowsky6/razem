@@ -3,6 +3,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Image, Pressable, View } from 'react-native';
 
+import { PhotoViewer } from '@/components/PhotoViewer';
 import { useAuth } from '@/auth/AuthProvider';
 import { answerQuestion, blockUser, canAnswer, communityRoleLabel, deleteEntry, getQuestion, timeAgo, type Entry, type QuestionDetail } from '@/data/community';
 import { BackHeader, Badge, Button, Card, Notice, Screen, Text, TextField } from '@/ui';
@@ -41,6 +42,7 @@ export default function QuestionScreen() {
   const { profile } = useAuth();
   const [q, setQ] = useState<QuestionDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [viewer, setViewer] = useState<number | null>(null);
   const [answer, setAnswer] = useState('');
   const [answerError, setAnswerError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -77,11 +79,16 @@ export default function QuestionScreen() {
             <Text variant="bodyStrong" style={{ fontSize: 18, lineHeight: 26 }}>{q.body}</Text>
             {q.photoUrls.length ? (
               <View style={{ flexDirection: 'row', gap: space[2], flexWrap: 'wrap' }}>
-                {q.photoUrls.map((u, i) => <Image key={u} source={{ uri: u }} accessibilityLabel={`Zdjęcie ${i + 1} do pytania`} style={{ width: 104, height: 104, borderRadius: 10 }} />)}
+                {q.photoUrls.map((u, i) => (
+                  <Pressable key={u} accessibilityRole="imagebutton" accessibilityLabel={`Zdjęcie ${i + 1} do pytania, otwórz na pełnym ekranie`} onPress={() => setViewer(i)}>
+                    <Image source={{ uri: u }} style={{ width: 104, height: 104, borderRadius: 10 }} />
+                  </Pressable>
+                ))}
               </View>
             ) : null}
             <EntryActions entry={q} kind="question" questionId={q.id} onChanged={changed} />
           </Card>
+          <PhotoViewer key={viewer ?? -1} urls={q.photoUrls} index={viewer} onClose={() => setViewer(null)} />
 
           <Text variant="h2" accessibilityRole="header">
             {q.answers.length === 0 ? 'Brak odpowiedzi' : q.answers.length === 1 ? '1 odpowiedź' : `${q.answers.length} odpowiedzi`}

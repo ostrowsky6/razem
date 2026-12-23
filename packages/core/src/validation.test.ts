@@ -40,3 +40,13 @@ test('dane adresowe są opcjonalne, ale poprawne', () => {
   const e = validateAccountDetails({ ...emptyAccountDetails, postalCode: '09500', nip: '1234563219' });
   assert.ok(e.postalCode && e.nip);
 });
+
+import { countdown, plural } from './conference.ts';
+test('odliczanie do konferencji i odmiana', () => {
+  const c = countdown('2027-01-28T15:00:00+01:00', Date.parse('2027-01-27T13:59:30+01:00'));
+  assert.deepEqual(c, { days: 1, hours: 1, minutes: 0, seconds: 30 });
+  assert.equal(countdown('2027-01-28T15:00:00+01:00', Date.parse('2027-01-28T16:00:00+01:00')), null);
+  assert.equal(plural(1, 'dzień', 'dni', 'dni'), 'dzień');
+  assert.equal(plural(22, 'godzina', 'godziny', 'godzin'), 'godziny');
+  assert.equal(plural(12, 'godzina', 'godziny', 'godzin'), 'godzin');
+});

@@ -1,26 +1,27 @@
+import { conference2027, type ConferenceData } from '@budmat/core';
 import { useEffect, useState } from 'react';
 
-import { demoEvent } from '@/data/demo';
 import { supabase } from '@/lib/supabase';
 
-export type EventData = { title: string; date: string; venue: string; registrationUrl: string | null; agenda: { time: string; title: string }[] };
+export type EventData = ConferenceData;
 
-const fallback: EventData = { ...demoEvent, registrationUrl: null };
-
-/** Opublikowana konferencja z bazy (czytelna bez logowania) albo dane demonstracyjne. */
+/** Opublikowana konferencja z bazy albo dane z pakietu wspólnego (tryb demonstracyjny). */
 export function useEvent() {
-  const [data, setData] = useState<EventData>(fallback);
+  const [data, setData] = useState<EventData>(conference2027);
   useEffect(() => {
     if (!supabase) return;
     let alive = true;
     (async () => {
       const { data: e } = await supabase!
-        .from('events').select('id, title, venue, date_label, starts_at, registration_url, agenda_items(starts_at, title, sort)')
+        .from('events').select('id, title, venue, description, date_label, starts_at, registration_url, agenda_items(starts_at, title, description, sort)')
         .eq('is_published', true).order('starts_at', { ascending: true, nullsFirst: false }).limit(1).maybeSingle();
       if (!alive || !e) return;
-      const items = ((e.agenda_items ?? []) as { starts_at: string; title: string; sort: number }[]).sort((a, b) => a.sort - b.sort);
+      const items = ((e.agenda_items ?? []) as { starts_at: string; title: string; description: string | null; sort: number }[]).sort((a, b) => a.sort - b.sort);
       const date = e.date_label ?? (e.starts_at ? new Date(e.starts_at).toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Termin wkrótce');
-      setData({ title: e.title, venue: e.venue ?? '', date, registrationUrl: e.registration_url, agenda: items.map((a) => ({ time: a.starts_at.slice(0, 5), title: a.title })) });
+      setData({
+        title: e.title, venue: e.venue ?? '', date, description: e.description ?? '', registrationUrl: e.registration_url, startsAt: e.starts_at,
+        agenda: items.map((a) => ({ time: a.starts_at.slice(0, 5), title: a.title, description: a.description })),
+      });
     })();
     return () => { alive = false; };
   }, []);

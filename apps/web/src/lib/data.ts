@@ -1,6 +1,6 @@
 'use client';
 /** Dane wersji webowej: Supabase (RLS w bazie) albo tryb demonstracyjny bez kluczy. */
-import { emptyAccountDetails, normalizeNip, validateAccountDetails, type AccountDetails } from '@budmat/core';
+import { conference2027, emptyAccountDetails, type ConferenceData, normalizeNip, validateAccountDetails, type AccountDetails } from '@budmat/core';
 import type { Role } from '@budmat/theme';
 
 import { browserSupabase } from '@/lib/supabase-browser';
@@ -20,27 +20,19 @@ const fail = (m?: string) => ({ ok: false as const, error: errText(m) });
 const day = (d: number) => new Date(Date.now() + d * 864e5).toISOString();
 
 // ---------- konferencja ----------
-export type EventData = { title: string; date: string; venue: string; description: string; registrationUrl: string | null; agenda: { time: string; title: string }[] };
-export const demoEvent: EventData = {
-  title: 'Konferencja Budmat razem więcej', date: 'Termin wkrótce', venue: 'Hotel Test, Serock', registrationUrl: null,
-  description: 'Dzień nowości w ofercie, warsztatów dla wykonawców i spotkań ze społecznością Budmat.',
-  agenda: [
-    { time: '09:00', title: 'Rejestracja i kawa powitalna' }, { time: '10:00', title: 'Otwarcie konferencji' },
-    { time: '10:30', title: 'Nowości w ofercie Budmat' }, { time: '12:00', title: 'Lunch' },
-    { time: '13:00', title: 'Warsztaty dla wykonawców' }, { time: '15:00', title: 'Program Razem więcej' },
-  ],
-};
+export type EventData = ConferenceData;
+export const demoEvent: EventData = conference2027;
 export async function getEvent(): Promise<EventData> {
   const c = sb();
   if (!c) return demoEvent;
-  const { data: e } = await c.from('events').select('title, venue, description, date_label, starts_at, registration_url, agenda_items(starts_at, title, sort)')
+  const { data: e } = await c.from('events').select('title, venue, description, date_label, starts_at, registration_url, agenda_items(starts_at, title, description, sort)')
     .eq('is_published', true).order('starts_at', { ascending: true, nullsFirst: false }).limit(1).maybeSingle();
   if (!e) return demoEvent;
-  const items = ((e.agenda_items ?? []) as { starts_at: string; title: string; sort: number }[]).sort((a, z) => a.sort - z.sort);
+  const items = ((e.agenda_items ?? []) as { starts_at: string; title: string; description: string | null; sort: number }[]).sort((a, z) => a.sort - z.sort);
   return {
-    title: e.title, venue: e.venue ?? '', description: e.description ?? demoEvent.description, registrationUrl: e.registration_url,
+    title: e.title, venue: e.venue ?? '', description: e.description ?? '', registrationUrl: e.registration_url, startsAt: e.starts_at,
     date: e.date_label ?? (e.starts_at ? new Date(e.starts_at).toLocaleDateString('pl-PL', { day: 'numeric', month: 'long', year: 'numeric' }) : 'Termin wkrótce'),
-    agenda: items.map((a) => ({ time: a.starts_at.slice(0, 5), title: a.title })),
+    agenda: items.map((a) => ({ time: a.starts_at.slice(0, 5), title: a.title, description: a.description })),
   };
 }
 
