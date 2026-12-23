@@ -50,7 +50,7 @@ export default function LoginScreen() {
     setBusy(true);
     const r = await signIn(email, password);
     setBusy(false);
-    if (!r.ok) setError(r.error);
+    if (!r.ok) setError(r.error.startsWith('Nieprawidłowy') ? `${r.error} Wysłany adres: ${email.trim().toLowerCase()}` : r.error);
   }
 
   return (
