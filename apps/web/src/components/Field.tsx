@@ -4,7 +4,7 @@ import type { InputHTMLAttributes } from 'react';
 export function Field({ label, error, hint, id, ...rest }: InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string | null; hint?: string; id: string }) {
   const desc = error ? `${id}-err` : hint ? `${id}-hint` : undefined;
   return (
-    <div className="grid gap-1.5">
+    <div className="grid content-start gap-1.5">
       <label htmlFor={id} className="text-sm font-medium text-bm-ink-2">{label}</label>
       <input
         id={id}

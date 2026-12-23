@@ -47,7 +47,7 @@ Lista tego, co aplikacja już spełnia, co trzeba ustawić przy kontach i co wpi
 - **Kategoria**: Biznes. **Ocena wiekowa**: w kwestionariuszu zaznacz treści generowane przez użytkowników (Społeczność) z moderacją; wynik zwykle 12+ lub zgodnie z ankietą.
 - **Privacy Policy URL**: `https://<domena>/prywatnosc`. **Support URL**: `https://<domena>/pomoc`.
 - **App Privacy** (dane powiązane z użytkownikiem, bez śledzenia, cel: funkcjonowanie aplikacji):
-  - Contact Info: Name, Email Address
+  - Contact Info: Name, Email Address, Phone Number, Physical Address (opcjonalne dane konta: telefon, adres, NIP do faktury)
   - Identifiers: User ID
   - User Content: Photos or Videos (zdjęcia do pytań), Other User Content (pytania i odpowiedzi w Społeczności)
   - Lokalizacja: nie zaznaczaj (używana tylko na urządzeniu, nie trafia na serwer)
@@ -65,7 +65,7 @@ Lista tego, co aplikacja już spełnia, co trzeba ustawić przy kontach i co wpi
 - **Reklamy**: nie. **Dostęp do aplikacji**: część funkcji wymaga logowania → podaj konto recenzenta jak wyżej.
 - **Ocena treści (IARC)**: zaznacz, że użytkownicy mogą się komunikować i udostępniać treści (Społeczność), z moderacją i blokowaniem; brak przemocy i zakupów.
 - **Bezpieczeństwo danych (Data safety)**:
-  - Zbierane: Dane osobowe (imię i nazwisko, e-mail, identyfikatory użytkownika); Zdjęcia (do pytań w Społeczności); Wiadomości w aplikacji (pytania i odpowiedzi)
+  - Zbierane: Dane osobowe (imię i nazwisko, e-mail, identyfikatory użytkownika; opcjonalnie telefon, adres i NIP podawane w ustawieniach konta); Zdjęcia (do pytań w Społeczności); Wiadomości w aplikacji (pytania i odpowiedzi)
   - Aktywność w aplikacji: historia zakupów (zamówienia, wymiany nagród)
   - Lokalizacja: nie zbierana (przetwarzana tylko na urządzeniu)
   - Udostępniane podmiotom trzecim: nie

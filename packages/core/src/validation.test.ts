@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { normalizeNip, validateEmail, validateNip, validatePassword, validateSignUp } from './validation.ts';
+import { normalizeNip, validateEmail, validateNip, validatePassword, validateSignUp, validateAccountDetails, emptyAccountDetails } from './validation.ts';
 
 test('e-mail', () => {
   assert.equal(validateEmail('jan@firma.pl'), null);
@@ -32,4 +32,11 @@ test('rejestracja firmy wymaga nazwy, NIP i zgody', () => {
   assert.ok(e.companyName && e.nip && e.acceptTerms);
   assert.deepEqual(validateSignUp({ ...base, companyName: 'Dach-Pol', nip: '1234563218', acceptTerms: true }), {});
   assert.deepEqual(validateSignUp({ ...base, accountType: 'prywatne', acceptTerms: true }), {});
+});
+
+test('dane adresowe są opcjonalne, ale poprawne', () => {
+  assert.deepEqual(validateAccountDetails(emptyAccountDetails), {});
+  assert.deepEqual(validateAccountDetails({ ...emptyAccountDetails, postalCode: '09-500', nip: '123-456-32-18', phone: '+48 600 100 200' }), {});
+  const e = validateAccountDetails({ ...emptyAccountDetails, postalCode: '09500', nip: '1234563219' });
+  assert.ok(e.postalCode && e.nip);
 });

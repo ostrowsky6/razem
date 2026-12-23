@@ -38,7 +38,8 @@ export default function ProfileScreen() {
       <Card style={{ paddingVertical: 0 }}>
         <ListRow title="Program Razem więcej" href="/program" />
         <ListRow title="Moje pytania" subtitle="Społeczność" href={{ pathname: '/community', params: { filter: 'moje' } }} />
-        <ListRow title="Ustawienia konta" subtitle="Wygląd, usuwanie konta" href="/settings" />
+        <ListRow title="Dane konta i adres" subtitle="Telefon, adres, NIP" href="/settings/details" />
+        <ListRow title="Ustawienia konta" subtitle="Wygląd, zgody, usuwanie konta" href="/settings" />
         <ListRow title="Regulamin i prywatność" href="/legal" />
       </Card>
       <Button title="Wyloguj się" variant="danger" onPress={signOut} />

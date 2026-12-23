@@ -15,12 +15,10 @@ function apply(pref: ThemePreference) {
   document.documentElement.setAttribute('data-theme-pref', pref);
 }
 
+/** Wygląd aplikacji: Jasny / Ciemny / Systemowy. */
 export function ThemeSwitcher() {
-  const [pref, setPref] = useState<ThemePreference>(() => {
-    if (typeof document === 'undefined') return 'system';
-    return (document.documentElement.getAttribute('data-theme-pref') as ThemePreference) || 'system';
-  });
-
+  const [pref, setPref] = useState<ThemePreference>('system');
+  useEffect(() => { setPref((document.documentElement.getAttribute('data-theme-pref') as ThemePreference) || 'system'); }, []);
   useEffect(() => {
     apply(pref);
     if (pref !== 'system') return;
@@ -32,21 +30,13 @@ export function ThemeSwitcher() {
 
   function choose(p: ThemePreference) {
     setPref(p);
-    try {
-      localStorage.setItem('bm-theme', p);
-    } catch {}
+    try { localStorage.setItem('bm-theme', p); } catch {}
   }
 
   return (
     <div role="radiogroup" aria-label="Wygląd aplikacji" className="grid w-full max-w-md grid-cols-3 gap-1 bg-bm-fill-2 p-1">
       {options.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          role="radio"
-          aria-checked={pref === o.value}
-          onClick={() => choose(o.value)}
-          suppressHydrationWarning
+        <button key={o.value} type="button" role="radio" aria-checked={pref === o.value} onClick={() => choose(o.value)}
           className={`h-11 text-[15px] font-bold transition-colors ${pref === o.value ? 'bg-bm-navy text-white' : 'text-bm-ink-2 hover:bg-bm-fill'}`}>
           {o.label}
         </button>

@@ -78,3 +78,20 @@ export function validateSignUp(i: SignUpInput): SignUpErrors {
   if (!i.acceptTerms) e.acceptTerms = 'Zaakceptuj regulamin i politykę prywatności.';
   return e;
 }
+
+/** Dane adresowe konta (wszystkie pola opcjonalne). Te same reguły sprawdza baza (account_details). */
+export type AccountDetails = { phone: string; street: string; postalCode: string; city: string; invoiceName: string; nip: string };
+export const emptyAccountDetails: AccountDetails = { phone: '', street: '', postalCode: '', city: '', invoiceName: '', nip: '' };
+export function validateAccountDetails(d: AccountDetails): Partial<Record<keyof AccountDetails, string>> {
+  const e: Partial<Record<keyof AccountDetails, string>> = {};
+  if (d.phone.trim() && !/^\+?[0-9 ]{9,16}$/.test(d.phone.trim())) e.phone = 'Wpisz numer telefonu, np. 600 100 200.';
+  if (d.street.trim() && d.street.trim().length < 2) e.street = 'Wpisz ulicę i numer.';
+  if (d.postalCode.trim() && !/^[0-9]{2}-[0-9]{3}$/.test(d.postalCode.trim())) e.postalCode = 'Kod pocztowy w formacie 00-000.';
+  if (d.city.trim() && d.city.trim().length < 2) e.city = 'Wpisz miejscowość.';
+  if (d.invoiceName.trim() && d.invoiceName.trim().length < 2) e.invoiceName = 'Wpisz nazwę do faktury.';
+  if (normalizeNip(d.nip)) {
+    const ne = validateNip(d.nip);
+    if (ne) e.nip = ne;
+  }
+  return e;
+}

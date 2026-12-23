@@ -152,4 +152,13 @@ r=await as(RV,`insert into warranties(company_id, submitted_by, product, documen
 r=await as(RV,`select count(*)::int n from orders where number like 'ZAM/2026/12/0__' and number<>'ZAM/2026/12/001'`); ok('konto recenzenta ma przykładowe zamówienia', r.rows?.[0]?.n===2);
 r=await as(RV,`select count(*)::int n from rewards`); ok('katalog nagród widoczny dla zalogowanych', r.rows?.[0]?.n>=3);
 
+// dane adresowe konta
+r=await as(RV,`insert into account_details(user_id, street, postal_code, city, nip) values($1,'ul. Leśna 4','09-500','Gostynin','7740015083')`,[RV]); ok('użytkownik zapisuje swój adres i NIP', !r.error);
+r=await as(RV,`insert into account_details(user_id, city) values($1,'Płock')`,[F]); ok('nie zapiszesz adresu za kogoś innego', !!r.error);
+r=await as(F,`select count(*)::int n from account_details`); ok('obcy nie widzą cudzego adresu', r.rows?.[0]?.n===0);
+r=await as(RV,`update account_details set nip='123' where user_id=$1`,[RV]); ok('baza odrzuca błędny NIP', !!r.error);
+r=await as(RV,`update account_details set postal_code='09500' where user_id=$1`,[RV]); ok('baza odrzuca błędny kod pocztowy', !!r.error);
+r=await as(U.admin,`select count(*)::int n from account_details`); ok('administrator widzi dane adresowe', r.rows?.[0]?.n===1);
+r=await as(null,`select count(*)::int n from account_details`); ok('bez logowania brak dostępu do adresów', !!r.error || r.rows?.[0]?.n===0);
+
 if (failed) { console.error(`\n${failed} test(ów) nie przeszło`); process.exit(1); } else console.log('\nWszystkie testy bazy przeszły.');
