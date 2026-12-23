@@ -42,6 +42,9 @@ type AuthValue = {
 const AuthContext = createContext<AuthValue | null>(null);
 
 /** Komunikaty Supabase zamienione na zrozumiałe zdania. */
+/** Adres bez spacji i wielkich liter (autokorekta telefonu potrafi je dodać). */
+const normEmail = (e: string) => e.trim().toLowerCase();
+
 function plError(message: string | undefined): string {
   const m = (message ?? '').toLowerCase();
   if (m.includes('invalid login')) return 'Nieprawidłowy e-mail lub hasło.';
@@ -123,16 +126,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!supabase) {
       const d = await loadDemo();
       const acc: DemoAccount =
-        d && d.profile.email === email.trim()
+        d && d.profile.email === normEmail(email)
           ? { ...d, signedIn: true }
-          : { profile: { id: 'demo', email: email.trim(), fullName: email.split('@')[0], role: 'klient', companyName: null }, application: null, signedIn: true };
+          : { profile: { id: 'demo', email: normEmail(email), fullName: email.split('@')[0], role: 'klient', companyName: null }, application: null, signedIn: true };
       await saveDemo(acc);
       setProfile(acc.profile);
       setApplication(acc.application);
       setStatus('signedIn');
       return { ok: true };
     }
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    const { error } = await supabase.auth.signInWithPassword({ email: normEmail(email), password });
     return error ? { ok: false, error: plError(error.message) } : { ok: true };
   }, []);
 
@@ -141,7 +144,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const nip = normalizeNip(i.nip);
     if (!supabase) {
       const acc: DemoAccount = {
-        profile: { id: 'demo', email: i.email.trim(), fullName: i.fullName.trim(), role: 'klient', companyName: null },
+        profile: { id: 'demo', email: normEmail(i.email), fullName: i.fullName.trim(), role: 'klient', companyName: null },
         application: firma ? { status: 'pending', companyName: i.companyName.trim(), nip } : null,
         signedIn: true,
         marketing: i.marketing,
@@ -154,7 +157,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { ok: true };
     }
     const { data, error } = await supabase.auth.signUp({
-      email: i.email.trim(),
+      email: normEmail(i.email),
       password: i.password,
       options: {
         data: {
@@ -172,7 +175,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const resetPassword = useCallback<AuthValue['resetPassword']>(async (email) => {
     if (!supabase) return { ok: true };
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: urls.newPassword });
+    const { error } = await supabase.auth.resetPasswordForEmail(normEmail(email), { redirectTo: urls.newPassword });
     return error ? { ok: false, error: plError(error.message) } : { ok: true };
   }, []);
 
@@ -232,19 +235,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const verifySignupCode = useCallback<AuthValue['verifySignupCode']>(async (email, code) => {
     if (!supabase) return { ok: true };
-    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'signup' });
+    const { error } = await supabase.auth.verifyOtp({ email: normEmail(email), token: code.trim(), type: 'signup' });
     return error ? { ok: false, error: plError(error.message) } : { ok: true };
   }, []);
 
   const resendSignupCode = useCallback<AuthValue['resendSignupCode']>(async (email) => {
     if (!supabase) return { ok: true };
-    const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim() });
+    const { error } = await supabase.auth.resend({ type: 'signup', email: normEmail(email) });
     return error ? { ok: false, error: plError(error.message) } : { ok: true };
   }, []);
 
   const resetWithCode = useCallback<AuthValue['resetWithCode']>(async (email, code, password) => {
     if (!supabase) return { ok: true };
-    const v = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'recovery' });
+    const v = await supabase.auth.verifyOtp({ email: normEmail(email), token: code.trim(), type: 'recovery' });
     if (v.error) return { ok: false, error: plError(v.error.message) };
     const u = await supabase.auth.updateUser({ password });
     return u.error ? { ok: false, error: plError(u.error.message) } : { ok: true };
@@ -253,7 +256,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   /** Logowanie bez hasła: 6-cyfrowy kod z maila (jak w InPost). Tylko dla istniejących kont. */
   const sendLoginCode = useCallback<AuthValue['sendLoginCode']>(async (email) => {
     if (!supabase) return { ok: true };
-    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false } });
+    const { error } = await supabase.auth.signInWithOtp({ email: normEmail(email), options: { shouldCreateUser: false } });
     if (error && /signups? not allowed|not found|user/i.test(error.message)) return { ok: false, error: 'Nie ma konta z tym adresem. Załóż konto.' };
     return error ? { ok: false, error: plError(error.message) } : { ok: true };
   }, []);
@@ -261,12 +264,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const verifyLoginCode = useCallback<AuthValue['verifyLoginCode']>(async (email, code) => {
     if (!supabase) {
       const d = await loadDemo();
-      const acc: DemoAccount = d && d.profile.email === email.trim() ? { ...d, signedIn: true }
-        : { profile: { id: 'demo', email: email.trim(), fullName: email.split('@')[0], role: 'klient', companyName: null }, application: null, signedIn: true };
+      const acc: DemoAccount = d && d.profile.email === normEmail(email) ? { ...d, signedIn: true }
+        : { profile: { id: 'demo', email: normEmail(email), fullName: email.split('@')[0], role: 'klient', companyName: null }, application: null, signedIn: true };
       await saveDemo(acc); setProfile(acc.profile); setApplication(acc.application); setStatus('signedIn');
       return { ok: true };
     }
-    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' });
+    const { error } = await supabase.auth.verifyOtp({ email: normEmail(email), token: code.trim(), type: 'email' });
     return error ? { ok: false, error: plError(error.message) } : { ok: true };
   }, []);
 

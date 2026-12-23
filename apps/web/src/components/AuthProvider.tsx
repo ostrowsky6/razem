@@ -27,6 +27,9 @@ type AuthValue = {
 const Ctx = createContext<AuthValue | null>(null);
 const DEMO_KEY = 'bm-web-demo';
 
+/** Adres bez spacji i wielkich liter (autokorekta telefonu potrafi je dodać). */
+const normEmail = (e: string) => e.trim().toLowerCase();
+
 export function plError(message?: string) {
   const m = (message ?? '').toLowerCase();
   if (m.includes('invalid login')) return 'Nieprawidłowy e-mail lub hasło.';
@@ -86,11 +89,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback<AuthValue['signIn']>(async (email, password) => {
     if (!sb) {
       const d = readDemo();
-      const acc: Demo = d && d.profile.email === email.trim() ? d : { profile: { id: 'demo', email: email.trim(), fullName: email.split('@')[0], role: 'klient', companyName: null }, application: null };
+      const acc: Demo = d && d.profile.email === normEmail(email) ? d : { profile: { id: 'demo', email: normEmail(email), fullName: email.split('@')[0], role: 'klient', companyName: null }, application: null };
       writeDemo(acc); setProfile(acc.profile); setApplication(acc.application); setStatus('signedIn');
       return { ok: true };
     }
-    const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
+    const { error } = await sb.auth.signInWithPassword({ email: normEmail(email), password });
     return error ? { ok: false, error: plError(error.message) } : { ok: true };
   }, [sb]);
 
@@ -98,12 +101,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const firma = i.accountType === 'firma';
     const nip = normalizeNip(i.nip);
     if (!sb) {
-      const acc: Demo = { profile: { id: 'demo', email: i.email.trim(), fullName: i.fullName.trim(), role: 'klient', companyName: null }, application: firma ? { status: 'pending', companyName: i.companyName.trim(), nip } : null };
+      const acc: Demo = { profile: { id: 'demo', email: normEmail(i.email), fullName: i.fullName.trim(), role: 'klient', companyName: null }, application: firma ? { status: 'pending', companyName: i.companyName.trim(), nip } : null };
       writeDemo(acc); setProfile(acc.profile); setApplication(acc.application); setStatus('signedIn');
       return { ok: true };
     }
     const { data, error } = await sb.auth.signUp({
-      email: i.email.trim(), password: i.password,
+      email: normEmail(i.email), password: i.password,
       options: { emailRedirectTo: `${location.origin}/logowanie`, data: { full_name: i.fullName.trim(), account_type: i.accountType, company_name: firma ? i.companyName.trim() : null, nip: firma ? nip : null, marketing: i.marketing } },
     });
     if (error) return { ok: false, error: plError(error.message) };
@@ -112,7 +115,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const resetPassword = useCallback<AuthValue['resetPassword']>(async (email) => {
     if (!sb) return { ok: true };
-    const { error } = await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${location.origin}/nowe-haslo` });
+    const { error } = await sb.auth.resetPasswordForEmail(normEmail(email), { redirectTo: `${location.origin}/nowe-haslo` });
     return error ? { ok: false, error: plError(error.message) } : { ok: true };
   }, [sb]);
 
@@ -132,14 +135,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const sendLoginCode = useCallback<AuthValue['sendLoginCode']>(async (email) => {
     if (!sb) return { ok: true };
-    const { error } = await sb.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false } });
+    const { error } = await sb.auth.signInWithOtp({ email: normEmail(email), options: { shouldCreateUser: false } });
     if (error && /signups? not allowed|not found|user/i.test(error.message)) return { ok: false, error: 'Nie ma konta z tym adresem. Załóż konto.' };
     return error ? { ok: false, error: plError(error.message) } : { ok: true };
   }, [sb]);
 
   const verifyLoginCode = useCallback<AuthValue['verifyLoginCode']>(async (email, code) => {
     if (!sb) return signIn(email, 'demo');
-    const { error } = await sb.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' });
+    const { error } = await sb.auth.verifyOtp({ email: normEmail(email), token: code.trim(), type: 'email' });
     return error ? { ok: false, error: plError(error.message) } : { ok: true };
   }, [sb, signIn]);
 

@@ -137,6 +137,7 @@ export function TextField({ label, error, hint, style, ...rest }: TextInputProps
       <Text variant="small" color="ink2" style={{ fontWeight: '500' }}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
+        {...(rest.keyboardType === 'email-address' || rest.secureTextEntry ? { autoCorrect: false, spellCheck: false, autoCapitalize: 'none' as const } : null)}
         accessibilityHint={hint}
         placeholderTextColor={c.muted2}
         style={[styles.input, rest.editable === false ? { borderColor: c.line, color: c.ink2, backgroundColor: c.fill } : { borderColor: error ? c.badInk : c.line3, color: c.ink, backgroundColor: c.surface }, style]}
