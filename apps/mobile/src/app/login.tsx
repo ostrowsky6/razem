@@ -37,6 +37,9 @@ export default function LoginScreen() {
       <TextField label="E-mail" value={email} onChangeText={setEmail} error={emailError} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" placeholder="np. jan@firma.pl" returnKeyType="next" />
       <TextField label="Hasło" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" textContentType="password" placeholder="Wpisz hasło" returnKeyType="go" onSubmitEditing={submit} />
       {error ? <Notice tone="bad">{error}</Notice> : null}
+      {error?.includes('potwierdź') ? (
+        <Button title="Wpisz kod z maila" variant="secondary" onPress={() => router.push({ pathname: '/verify', params: { email: email.trim(), resend: '1' } })} />
+      ) : null}
       <Button title="Zaloguj się" onPress={submit} loading={busy} />
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space[3], flexWrap: 'wrap' }}>
         <Link href="/reset" style={{ paddingVertical: 12 }}><Text variant="bodyStrong" color="link">Nie pamiętasz hasła?</Text></Link>

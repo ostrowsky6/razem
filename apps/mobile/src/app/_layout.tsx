@@ -22,6 +22,7 @@ function Navigation() {
         <Stack.Screen name="login" />
         <Stack.Screen name="register" />
         <Stack.Screen name="reset" />
+        <Stack.Screen name="verify" />
         <Stack.Screen name="join" />
         <Stack.Screen name="legal/index" />
         <Stack.Screen name="legal/[doc]" />

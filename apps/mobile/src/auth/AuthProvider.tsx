@@ -31,6 +31,9 @@ type AuthValue = {
   applyToProgram: (companyName: string, nip: string) => Promise<Result>;
   marketing: boolean;
   setMarketing: (v: boolean) => Promise<Result>;
+  verifySignupCode: (email: string, code: string) => Promise<Result>;
+  resendSignupCode: (email: string) => Promise<Result>;
+  resetWithCode: (email: string, code: string, password: string) => Promise<Result>;
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -39,7 +42,8 @@ const AuthContext = createContext<AuthValue | null>(null);
 function plError(message: string | undefined): string {
   const m = (message ?? '').toLowerCase();
   if (m.includes('invalid login')) return 'Nieprawidłowy e-mail lub hasło.';
-  if (m.includes('email not confirmed')) return 'Potwierdź adres e-mail linkiem, który wysłaliśmy.';
+  if (m.includes('email not confirmed')) return 'Najpierw potwierdź adres e-mail kodem z wiadomości.';
+  if (m.includes('expired') || m.includes('invalid') && m.includes('token')) return 'Kod jest nieprawidłowy albo wygasł. Wyślij nowy.';
   if (m.includes('already registered') || m.includes('already exists')) return 'Konto z tym adresem już istnieje. Zaloguj się.';
   if (m.includes('rate limit') || m.includes('too many')) return 'Za dużo prób. Odczekaj chwilę i spróbuj ponownie.';
   if (m.includes('już w programie') || m.includes('zaloguj')) return message!;
@@ -223,9 +227,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   }, [profile]);
 
+  const verifySignupCode = useCallback<AuthValue['verifySignupCode']>(async (email, code) => {
+    if (!supabase) return { ok: true };
+    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'signup' });
+    return error ? { ok: false, error: plError(error.message) } : { ok: true };
+  }, []);
+
+  const resendSignupCode = useCallback<AuthValue['resendSignupCode']>(async (email) => {
+    if (!supabase) return { ok: true };
+    const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim() });
+    return error ? { ok: false, error: plError(error.message) } : { ok: true };
+  }, []);
+
+  const resetWithCode = useCallback<AuthValue['resetWithCode']>(async (email, code, password) => {
+    if (!supabase) return { ok: true };
+    const v = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'recovery' });
+    if (v.error) return { ok: false, error: plError(v.error.message) };
+    const u = await supabase.auth.updateUser({ password });
+    return u.error ? { ok: false, error: plError(u.error.message) } : { ok: true };
+  }, []);
+
   const value = useMemo<AuthValue>(
-    () => ({ status, profile, application, demo: !isSupabaseConfigured, signIn, signUp, resetPassword, signOut, deleteAccount, applyToProgram, marketing, setMarketing }),
-    [status, profile, application, signIn, signUp, resetPassword, signOut, deleteAccount, applyToProgram, marketing, setMarketing],
+    () => ({ status, profile, application, demo: !isSupabaseConfigured, signIn, signUp, resetPassword, signOut, deleteAccount, applyToProgram, marketing, setMarketing, verifySignupCode, resendSignupCode, resetWithCode }),
+    [status, profile, application, signIn, signUp, resetPassword, signOut, deleteAccount, applyToProgram, marketing, setMarketing, verifySignupCode, resendSignupCode, resetWithCode],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
