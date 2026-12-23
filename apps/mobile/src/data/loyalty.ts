@@ -1,4 +1,4 @@
-import { supabase } from '@/lib/supabase';
+import { myCompanyId, myUserId, supabase } from '@/lib/supabase';
 
 /** Oddziały, karta wykonawcy, nagrody, zamówienia, reklamacje i gwarancje. Uprawnienia sprawdza baza (RLS). */
 
@@ -42,7 +42,8 @@ export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; ln
 // ---------- karta wykonawcy ----------
 export async function getMemberCard(): Promise<{ code: string; company: string } | null> {
   if (!supabase) return { code: 'BM00012345', company: 'Firma Wykonawcza Kowalski' };
-  const { data } = await supabase.from('companies').select('member_code, name').maybeSingle();
+  const cid = await myCompanyId();
+  const { data } = await supabase.from('companies').select('member_code, name').eq('id', cid).maybeSingle();
   return data ? { code: data.member_code, company: data.name } : null;
 }
 
@@ -62,10 +63,11 @@ const demoRewardsState = {
 
 export async function listRewards(): Promise<Res<{ rewards: Reward[]; redemptions: Redemption[]; points: number }>> {
   if (!supabase) return { ok: true, data: { ...demoRewardsState } };
+  const cid = await myCompanyId();
   const [r, x, c] = await Promise.all([
     supabase.from('rewards').select('id, title, description, points_cost').eq('is_active', true).order('sort').order('points_cost'),
-    supabase.from('reward_redemptions').select('id, reward_title, points, status, note, created_at').order('created_at', { ascending: false }),
-    supabase.from('companies').select('points').maybeSingle(),
+    supabase.from('reward_redemptions').select('id, reward_title, points, status, note, created_at').eq('company_id', cid).order('created_at', { ascending: false }),
+    supabase.from('companies').select('points').eq('id', cid).maybeSingle(),
   ]);
   if (r.error) return fail(r.error.message);
   return {
@@ -107,9 +109,10 @@ const demoOrders: Order[] = [
 
 export async function listOrders(): Promise<Res<Order[]>> {
   if (!supabase) return { ok: true, data: demoOrders };
+  const cid = await myCompanyId();
   const { data, error } = await supabase.from('orders')
     .select('id, number, status, summary, planned_date, delivery_address, updated_at, branches(city), order_events(status, note, created_at)')
-    .order('updated_at', { ascending: false }).limit(50);
+    .eq('company_id', cid).order('updated_at', { ascending: false }).limit(50);
   if (error) return fail(error.message);
   return {
     ok: true,
@@ -140,7 +143,9 @@ const demoComplaints: Complaint[] = [];
 
 export async function listComplaints(): Promise<Res<Complaint[]>> {
   if (!supabase) return { ok: true, data: demoComplaints };
-  const { data, error } = await supabase.from('complaints').select('id, product, document_no, description, status, response, created_at, complaint_files(id)').order('created_at', { ascending: false });
+  const [uid, cid] = await Promise.all([myUserId(), myCompanyId()]);
+  const { data, error } = await supabase.from('complaints').select('id, product, document_no, description, status, response, created_at, complaint_files(id)')
+    .or(`user_id.eq.${uid},company_id.eq.${cid}`).order('created_at', { ascending: false });
   if (error) return fail(error.message);
   return { ok: true, data: (data ?? []).map((c) => ({ id: c.id, product: c.product, documentNo: c.document_no, description: c.description, status: c.status, response: c.response, createdAt: c.created_at, photos: (c.complaint_files ?? []).length })) };
 }
@@ -167,7 +172,8 @@ export async function submitWarranty(input: { product: string; documentNo: strin
   if (input.documentNo.trim().length < 3) return { ok: false, error: 'Wpisz numer faktury lub paragonu.' };
   if (input.purchaseDate && !/^\d{4}-\d{2}-\d{2}$/.test(input.purchaseDate)) return { ok: false, error: 'Data zakupu w formacie RRRR-MM-DD.' };
   if (!supabase) return { ok: true, data: null };
-  const { data: c } = await supabase.from('companies').select('id').maybeSingle();
+  const cid = await myCompanyId();
+  const { data: c } = await supabase.from('companies').select('id').eq('id', cid).maybeSingle();
   if (!c) return { ok: false, error: 'Gwarancje rejestrują firmy w programie Razem więcej.' };
   let filePath: string | null = null;
   if (photo) {

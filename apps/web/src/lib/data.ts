@@ -17,6 +17,20 @@ export function errText(m?: string) {
   return 'Coś poszło nie tak. Spróbuj ponownie.';
 }
 const fail = (m?: string) => ({ ok: false as const, error: errText(m) });
+const NO_COMPANY = '00000000-0000-0000-0000-000000000000';
+/** Id własnej firmy. Admin widzi w RLS wszystkie firmy, więc widoki „moje” filtrują po tym id. */
+async function myCompanyId(): Promise<string> {
+  const c = sb();
+  if (!c) return NO_COMPANY;
+  const { data } = await c.rpc('my_company');
+  return (data as string | null) ?? NO_COMPANY;
+}
+async function myUserId(): Promise<string> {
+  const c = sb();
+  if (!c) return NO_COMPANY;
+  const { data } = await c.auth.getSession();
+  return data.session?.user.id ?? NO_COMPANY;
+}
 const day = (d: number) => new Date(Date.now() + d * 864e5).toISOString();
 
 // ---------- konferencja ----------
@@ -51,10 +65,11 @@ export async function getProgram(): Promise<Res<Program>> {
   const c = sb();
   if (!c) return { ok: true, data: demoProgram };
   const since = new Date(Date.now() - 30 * 864e5).toISOString();
+  const cid = await myCompanyId();
   const [co, l, w] = await Promise.all([
-    c.from('companies').select('points, member_code').maybeSingle(),
-    c.from('points_ledger').select('amount').gt('amount', 0).gte('created_at', since),
-    c.from('warranties').select('id, product, document_no, status, valid_until').order('created_at', { ascending: false }),
+    c.from('companies').select('points, member_code').eq('id', cid).maybeSingle(),
+    c.from('points_ledger').select('amount').eq('company_id', cid).gt('amount', 0).gte('created_at', since),
+    c.from('warranties').select('id, product, document_no, status, valid_until').eq('company_id', cid).order('created_at', { ascending: false }),
   ]);
   if (co.error || w.error) return fail(co.error?.message ?? w.error?.message);
   return {
@@ -82,7 +97,7 @@ export async function submitWarranty(i: { product: string; documentNo: string; p
   if (!file) return { ok: false, error: 'Dodaj zdjęcie lub PDF faktury.' };
   const c = sb();
   if (!c) { demoProgram.warranties.unshift({ id: `w${Date.now()}`, product: i.product.trim(), doc: i.documentNo.trim(), status: 'pending', until: null }); return { ok: true, data: null }; }
-  const { data: co } = await c.from('companies').select('id').maybeSingle();
+  const { data: co } = await c.from('companies').select('id').eq('id', await myCompanyId()).maybeSingle();
   if (!co) return { ok: false, error: 'Gwarancje rejestrują firmy w programie Razem więcej.' };
   const up = await upload('warranties', `${co.id}/${Date.now()}.${ext(file)}`, file);
   const { error } = await c.from('warranties').insert({ company_id: co.id, submitted_by: uid, product: i.product.trim(), document_no: i.documentNo.trim(), purchase_date: i.purchaseDate || null, file_path: up?.path ?? null });
@@ -199,7 +214,7 @@ const demoOrders: Order[] = [
 export async function listOrders(): Promise<Res<Order[]>> {
   const c = sb();
   if (!c) return { ok: true, data: demoOrders };
-  const { data, error } = await c.from('orders').select('id, number, status, summary, planned_date, delivery_address, updated_at, branches(city), order_events(status, note, created_at)').order('updated_at', { ascending: false }).limit(50);
+  const { data, error } = await c.from('orders').select('id, number, status, summary, planned_date, delivery_address, updated_at, branches(city), order_events(status, note, created_at)').eq('company_id', await myCompanyId()).order('updated_at', { ascending: false }).limit(50);
   if (error) return fail(error.message);
   return { ok: true, data: (data ?? []).map((o) => {
     const b = o.branches as unknown as { city: string } | { city: string }[] | null;
@@ -220,10 +235,11 @@ const demoRedemptions: Redemption[] = [];
 export async function listRewards(): Promise<Res<{ rewards: Reward[]; redemptions: Redemption[]; points: number }>> {
   const c = sb();
   if (!c) return { ok: true, data: { rewards: demoRewards, redemptions: demoRedemptions, points: demoProgram.points } };
+  const cid = await myCompanyId();
   const [r, x, co] = await Promise.all([
     c.from('rewards').select('id, title, description, points_cost').eq('is_active', true).order('sort').order('points_cost'),
-    c.from('reward_redemptions').select('id, reward_title, points, status, note, created_at').order('created_at', { ascending: false }),
-    c.from('companies').select('points').maybeSingle(),
+    c.from('reward_redemptions').select('id, reward_title, points, status, note, created_at').eq('company_id', cid).order('created_at', { ascending: false }),
+    c.from('companies').select('points').eq('id', cid).maybeSingle(),
   ]);
   if (r.error) return fail(r.error.message);
   return { ok: true, data: {
@@ -252,7 +268,8 @@ const demoComplaints: Complaint[] = [];
 export async function listComplaints(): Promise<Res<Complaint[]>> {
   const c = sb();
   if (!c) return { ok: true, data: demoComplaints };
-  const { data, error } = await c.from('complaints').select('id, product, document_no, description, status, response, created_at, complaint_files(id)').order('created_at', { ascending: false });
+  const [uid, cid] = await Promise.all([myUserId(), myCompanyId()]);
+  const { data, error } = await c.from('complaints').select('id, product, document_no, description, status, response, created_at, complaint_files(id)').or(`user_id.eq.${uid},company_id.eq.${cid}`).order('created_at', { ascending: false });
   if (error) return fail(error.message);
   return { ok: true, data: (data ?? []).map((x) => ({ id: x.id, product: x.product, documentNo: x.document_no, description: x.description, status: x.status, response: x.response, createdAt: x.created_at, photos: (x.complaint_files ?? []).length })) };
 }

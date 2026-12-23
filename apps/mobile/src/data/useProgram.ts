@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { demoProgram } from '@/data/demo';
-import { supabase } from '@/lib/supabase';
+import { myCompanyId, supabase } from '@/lib/supabase';
 
 export type Warranty = { id: string; product: string; doc: string; status: 'active' | 'pending' | 'rejected'; until: string | null };
 export type ProgramData = { points: number; lastAward: number; warranties: Warranty[] };
@@ -18,10 +18,11 @@ export function useProgram(enabled: boolean) {
     let alive = true;
     (async () => {
       const since = new Date(Date.now() - 30 * 864e5).toISOString();
+      const cid = await myCompanyId();
       const [c, l, w] = await Promise.all([
-        supabase!.from('companies').select('points').maybeSingle(),
-        supabase!.from('points_ledger').select('amount').gt('amount', 0).gte('created_at', since),
-        supabase!.from('warranties').select('id, product, document_no, status, valid_until').order('created_at', { ascending: false }),
+        supabase!.from('companies').select('points').eq('id', cid).maybeSingle(),
+        supabase!.from('points_ledger').select('amount').eq('company_id', cid).gt('amount', 0).gte('created_at', since),
+        supabase!.from('warranties').select('id, product, document_no, status, valid_until').eq('company_id', cid).order('created_at', { ascending: false }),
       ]);
       if (!alive) return;
       if (c.error || w.error) return setError('Nie udało się pobrać danych programu. Sprawdź połączenie.');
