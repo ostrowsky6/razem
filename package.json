@@ -1,0 +1,27 @@
+{
+  "name": "budmat-razem-wiecej",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "mobile": "npm run start -w @budmat/mobile",
+    "web": "npm run dev -w @budmat/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "build:web": "npm run build -w @budmat/web",
+    "test": "npm run test --workspaces --if-present",
+    "test:db": "node supabase/tests/rls.test.mjs"
+  },
+  "overrides": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4"
+  }
+}

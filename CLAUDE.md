@@ -1,0 +1,42 @@
+# Budmat razem więcej: zasady projektu
+
+Aplikacja programu lojalnościowego Budmat dla wykonawców i firm. Monorepo npm workspaces.
+Ten plik czytają oba Claude Code (twój i kolegi). Trzymaj się go przy każdej zmianie.
+
+## Struktura
+
+- `apps/mobile`: aplikacja na iOS i Androida (Expo SDK 58, Expo Router, TypeScript). Zasady Expo: `apps/mobile/AGENTS.md`.
+- `apps/web`: wersja webowa i panele (Next.js 16, App Router, Tailwind 4). Zasady Next.js: `apps/web/AGENTS.md`.
+- `packages/theme`: wspólne tokeny wyglądu (kolory jasny i ciemny, odstępy, role). Jedyne źródło kolorów.
+- `supabase/`: migracje SQL, dane startowe (`seed.sql`) i testy zasad dostępu (`tests/rls.test.mjs`).
+- Wzór wyglądu i przepływów: klikalny prototyp „Budmat razem więcej: prototyp aplikacji” (artefakt w Claude).
+
+## Zakres wersji 1 (do sklepów)
+
+1. Konferencja: hero, termin, miejsce, agenda, zapis.
+2. Program: widoczny przycisk „Dołącz do programu”, punkty, gwarancje z faktur.
+3. Konto: logowanie, rejestracja, reset hasła, profil, ustawienia (motyw), **usuwanie konta w aplikacji** (wymóg Apple i Google).
+
+Na później: Społeczność, urlopy i panel dyrektora, panel administratora. Schemat bazy już je obejmuje, ale UI nie budujemy, dopóki nie wejdą w zakres.
+
+## Zasady kodu
+
+- **Kolory tylko z `@budmat/theme`.** Na mobile `useTheme().c.<token>`, na webie klasy `bg-bm-*`, `text-bm-*`. Żadnych kodów `#hex` w komponentach (wyjątek: hero na stałym granatowym tle).
+- **Motyw:** jasny, ciemny i systemowy (domyślny). Mobile: `ThemeProvider` + `Appearance.setColorScheme`. Web: skrypt w `<head>` ustawia `data-theme` przed pierwszym malowaniem.
+- **Komponenty wspólne** (`apps/mobile/src/ui`): Text, Screen, Card, Button, ListRow, Badge, Segmented, BackHeader. Nowy ekran składa się z nich, nie z luźnych stylów.
+- **Teksty po polsku, wielka litera tylko na początku** („Dołącz do programu”, nie „Dołącz Do Programu”). Rola to „Wykonawca” (nie „Wykonawca / dekarz”).
+- **Dostępność:** obszar dotyku min. 48, `accessibilityRole` i etykiety na przyciskach i polach, nagłówki z `accessibilityRole="header"`, kontrast AA w obu motywach.
+- **Bezpieczeństwo:** uprawnienia sprawdza baza (RLS i triggery w `supabase/migrations`), nigdy tylko UI. Każda nowa tabela ma `enable row level security` i polityki. Klucz `service_role` nigdy w aplikacji.
+- **Zmiany w bazie** tylko nową migracją w `supabase/migrations/` (nie edytuj już wdrożonych). Do każdej reguły dostępu dopisz test w `supabase/tests/rls.test.mjs`.
+- **Pakiety w aplikacji mobilnej:** wersje zgodne z SDK z `node_modules/expo/bundledNativeModules.json` (lub `npx @expo/agent-cli install` tam, gdzie jest sieć).
+- Brak kluczy Supabase w `.env` = tryb demonstracyjny z danymi z `src/data/demo.ts` / `src/lib/demo.ts`. Aplikacja musi działać w obu trybach.
+
+## Przed oddaniem zmiany
+
+```bash
+npm run typecheck      # wszystkie pakiety
+npm run test:db        # zasady dostępu w bazie
+npm run build:web      # Next.js
+```
+
+Praca na gałęziach i pull requestach do `main`. Jeden wątek pracy = jedna gałąź (np. `feat/rejestracja`), żeby dwa Claude Code nie nadpisywały sobie zmian.

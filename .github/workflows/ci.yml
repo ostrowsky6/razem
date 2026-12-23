@@ -1,0 +1,25 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run test:db
+      - run: npm run build:web
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+      - name: Bundle aplikacji mobilnej
+        run: npx expo export --platform android --output-dir /tmp/expo-check
+        working-directory: apps/mobile
+        env:
+          CI: 1

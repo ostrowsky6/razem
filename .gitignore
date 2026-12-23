@@ -1,0 +1,24 @@
+node_modules/
+.env
+.env.*
+!.env.example
+# Expo
+apps/mobile/.expo/
+apps/mobile/dist/
+apps/mobile/ios/
+apps/mobile/android/
+apps/mobile/expo-env.d.ts
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+# Next.js
+apps/web/.next/
+apps/web/out/
+apps/web/next-env.d.ts
+# inne
+.DS_Store
+*.log
+coverage/
+.vercel

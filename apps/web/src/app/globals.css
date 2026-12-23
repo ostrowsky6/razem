@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+/* Kolory pochodzą z @budmat/theme. Zmienne --bm-* wstawia layout.tsx (jasny, ciemny, systemowy). */
+@theme inline {
+  --color-bm-page: var(--bm-page);
+  --color-bm-bg: var(--bm-bg);
+  --color-bm-surface: var(--bm-surface);
+  --color-bm-fill: var(--bm-fill);
+  --color-bm-fill-2: var(--bm-fill-2);
+  --color-bm-line: var(--bm-line);
+  --color-bm-line-2: var(--bm-line-2);
+  --color-bm-line-3: var(--bm-line-3);
+  --color-bm-ink: var(--bm-ink);
+  --color-bm-ink-2: var(--bm-ink-2);
+  --color-bm-muted: var(--bm-muted);
+  --color-bm-muted-2: var(--bm-muted-2);
+  --color-bm-link: var(--bm-link);
+  --color-bm-accent: var(--bm-accent);
+  --color-bm-accent-ink: var(--bm-accent-ink);
+  --color-bm-on-accent: var(--bm-on-accent);
+  --color-bm-navy: var(--bm-navy);
+  --color-bm-header-from: var(--bm-header-from);
+  --color-bm-header-to: var(--bm-header-to);
+  --color-bm-warn-bg: var(--bm-warn-bg);
+  --color-bm-warn-ink: var(--bm-warn-ink);
+  --color-bm-ok-bg: var(--bm-ok-bg);
+  --color-bm-ok-ink: var(--bm-ok-ink);
+  --color-bm-info-bg: var(--bm-info-bg);
+  --color-bm-info-ink: var(--bm-info-ink);
+  --color-bm-bad-bg: var(--bm-bad-bg);
+  --color-bm-bad-ink: var(--bm-bad-ink);
+  --font-sans: 'Roboto Variable', Roboto, system-ui, sans-serif;
+}
+
+html { color-scheme: light; }
+html[data-theme="dark"] { color-scheme: dark; }
+
+body {
+  background: var(--bm-bg);
+  color: var(--bm-ink);
+  font-family: 'Roboto Variable', Roboto, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Ścięte narożniki z identyfikacji Budmat */
+.chamfer-card { clip-path: polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px); }
+.chamfer-btn { clip-path: polygon(16px 0,100% 0,100% 100%,0 100%,0 16px); }
+
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--bm-accent) 45%, transparent); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation: none !important; transition: none !important; } }

@@ -1,0 +1,9 @@
+{
+  "name": "@budmat/theme",
+  "version": "0.1.0",
+  "private": true,
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": { "typecheck": "tsc --noEmit" },
+  "devDependencies": { "typescript": "~6.0.3" }
+}
