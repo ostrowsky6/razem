@@ -15,8 +15,9 @@ create function storage.foldername(name text) returns text[] language sql as $$ 
 grant usage on schema public, auth, storage to authenticated; `;
 await db.exec(stub);
 await db.exec(fs.readFileSync(root + 'migrations/20261223000000_init.sql','utf8'));
+for (const f of fs.readdirSync(root + 'migrations').filter(f=>f.endsWith('.sql')).sort().slice(1)) await db.exec(fs.readFileSync(root + 'migrations/' + f,'utf8'));
 await db.exec(fs.readFileSync(root + 'seed.sql','utf8'));
-await db.exec(`grant select,insert,update,delete on all tables in schema public to authenticated; grant usage on all sequences in schema public to authenticated;`);
+await db.exec(`grant execute on all functions in schema public to authenticated; grant select,insert,update,delete on all tables in schema public to authenticated; grant usage on all sequences in schema public to authenticated;`);
 const U={admin:'00000000-0000-0000-0000-0000000000a1',dyr:'00000000-0000-0000-0000-0000000000d1',prac:'00000000-0000-0000-0000-0000000000b1',obcy:'00000000-0000-0000-0000-0000000000c1'};
 for (const [k,id] of Object.entries(U)) await db.query(`insert into auth.users(id,email,raw_user_meta_data) values($1,$2,$3)`,[id,k+'@test.pl',JSON.stringify({full_name:'Test '+k})]);
 await db.exec(`insert into companies(id,name) values ('00000000-0000-0000-0000-00000000c0a1','Firma Kowalski'),('00000000-0000-0000-0000-00000000c0b2','Inna firma');
@@ -51,5 +52,23 @@ r=await as(U.dyr,`insert into answers(question_id,author_id,body) values($1,$2,'
 r=await as(U.prac,`select title from notifications where title like 'Nowa odpowiedź%'`); ok('autor pytania dostaje powiadomienie o odpowiedzi', r.rows?.length===1);
 await db.query(`delete from auth.users where id=$1`,[U.obcy]); r=await db.query(`select count(*)::int n from profiles where id=$1`,[U.obcy]); ok('usunięcie konta usuwa profil (kaskada)', r.rows[0].n===0);
 r=await db.query(`select count(*)::int n from agenda_items`); ok('seed: agenda konferencji', r.rows[0].n===6);
+
+// ---- wnioski o dołączenie do programu ----
+const K='00000000-0000-0000-0000-0000000000e1', F='00000000-0000-0000-0000-0000000000f1';
+await db.query(`insert into auth.users(id,email,raw_user_meta_data) values($1,'klient@test.pl',$2)`,[K,JSON.stringify({full_name:'Ewa Klient'})]);
+await db.query(`insert into auth.users(id,email,raw_user_meta_data) values($1,'firma@test.pl',$2)`,[F,JSON.stringify({full_name:'Piotr Dach',account_type:'firma',company_name:'Dach-Pol',nip:'1234563218',marketing:true})]);
+r=await db.query(`select status from program_applications where user_id=$1`,[F]); ok('rejestracja jako firma tworzy wniosek', r.rows[0]?.status==='pending');
+r=await db.query(`select role::text from profiles where id=$1`,[F]); ok('firma przed zatwierdzeniem ma rolę klient', r.rows[0].role==='klient');
+r=await db.query(`select marketing from consents where user_id=$1`,[F]); ok('zgoda marketingowa z formularza zapisana', r.rows[0].marketing===true);
+r=await as(K,`select apply_to_program('Ewa Remonty','PL 123-456-32-18') id`); ok('klient składa wniosek (NIP normalizowany)', !!r.rows?.[0]?.id);
+r=await as(K,`select apply_to_program('Druga','1234563218')`); ok('drugi otwarty wniosek odrzucony', !!r.error);
+r=await as(U.prac,`select apply_to_program('X','1234563218')`); ok('członek firmy nie składa wniosku', !!r.error);
+r=await as(K,`select * from program_applications`); ok('klient widzi tylko swój wniosek', r.rows?.length===1);
+const appId=(await db.query(`select id from program_applications where user_id=$1`,[F])).rows[0].id;
+r=await as(K,`select decide_program_application($1,true)`,[appId]); ok('nie-admin nie zatwierdza wniosków', !!r.error);
+r=await as(U.admin,`select decide_program_application($1,true)`,[appId]); ok('admin zatwierdza wniosek', !r.error);
+r=await db.query(`select p.role::text, c.name from profiles p join companies c on c.id=p.company_id where p.id=$1`,[F]); ok('po zatwierdzeniu: firma i rola Wykonawca', r.rows[0]?.role==='wykonawca' && r.rows[0]?.name==='Dach-Pol');
+r=await as(F,`select title from notifications`); ok('firma dostaje powiadomienie o przyjęciu', r.rows?.some(x=>x.title.startsWith('Witamy')));
+r=await as(U.admin,`select decide_program_application($1,false)`,[appId]); ok('decyzji nie można zmienić', !!r.error);
 
 if (failed) { console.error(`\n${failed} test(ów) nie przeszło`); process.exit(1); } else console.log('\nWszystkie testy bazy przeszły.');

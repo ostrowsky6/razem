@@ -41,3 +41,10 @@ Po założeniu projektu w Supabase: `npx supabase link` i `npx supabase db push`
 - konto testowe dla recenzentów sklepów.
 
 Zasady pracy nad kodem: [CLAUDE.md](CLAUDE.md).
+
+## Konto i program (gałąź feat/konto)
+
+- Rejestracja: konto firmowe (nazwa firmy + NIP) od razu tworzy wniosek o dołączenie do programu; konto prywatne może dołączyć później z ekranu Program.
+- Wnioski zatwierdza administrator funkcją `decide_program_application` (tworzy firmę i nadaje rolę Wykonawca).
+- Usuwanie konta: funkcja `supabase/functions/delete-account`. Wdrożenie: `supabase functions deploy delete-account`. Klucz `service_role` jest dostępny tylko po stronie serwera.
+- Bez kluczy Supabase aplikacja działa w trybie demonstracyjnym: konto i wniosek zapisują się lokalnie na urządzeniu.

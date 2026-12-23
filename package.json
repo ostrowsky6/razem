@@ -11,7 +11,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
     "build:web": "npm run build -w @budmat/web",
-    "test": "npm run test --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present && npm run test:db",
     "test:db": "node supabase/tests/rls.test.mjs"
   },
   "overrides": {

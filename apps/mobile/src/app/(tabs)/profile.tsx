@@ -1,15 +1,44 @@
-import { Card, ListRow, Screen, Text } from '@/ui';
+import { roleLabel } from '@budmat/theme';
+import { router } from 'expo-router';
+import { View } from 'react-native';
+
+import { useAuth } from '@/auth/AuthProvider';
+import { Badge, Button, Card, ListRow, Screen, Text } from '@/ui';
 
 export default function ProfileScreen() {
+  const { status, profile, signOut } = useAuth();
+
+  if (status !== 'signedIn' || !profile) {
+    return (
+      <Screen>
+        <Text variant="h1" accessibilityRole="header">Profil</Text>
+        <Card>
+          <Text variant="h3">Nie jesteś zalogowany</Text>
+          <Text color="ink2">Zaloguj się albo załóż konto, żeby dołączyć do programu i zapisać się na konferencję.</Text>
+          <Button title="Zaloguj się" onPress={() => router.push('/login')} />
+          <Button title="Załóż konto" variant="secondary" onPress={() => router.push('/register')} />
+        </Card>
+        <Card style={{ paddingVertical: 0 }}>
+          <ListRow title="Ustawienia" subtitle="Wygląd aplikacji" href="/settings" />
+          <ListRow title="Regulamin i prywatność" href="/legal" />
+        </Card>
+      </Screen>
+    );
+  }
+
   return (
     <Screen>
-      <Text variant="h1" accessibilityRole="header">Profil</Text>
+      <Text variant="h1" accessibilityRole="header">{profile.fullName}</Text>
+      <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+        <Badge tone="bad" text={roleLabel[profile.role]} />
+        <Text color="ink2">{profile.companyName ?? profile.email}</Text>
+      </View>
       <Card style={{ paddingVertical: 0 }}>
-        <ListRow title="Zaloguj się" subtitle="Albo załóż konto i dołącz do programu" href="/login" />
-        <ListRow title="Dane osobowe i firmy" />
-        <ListRow title="Ustawienia konta" subtitle="Wygląd, prywatność, usuwanie konta" href="/settings" />
-        <ListRow title="Regulamin i prywatność" />
+        <ListRow title="Program Razem więcej" href="/program" />
+        <ListRow title="Ustawienia konta" subtitle="Wygląd, usuwanie konta" href="/settings" />
+        <ListRow title="Regulamin i prywatność" href="/legal" />
       </Card>
+      <Button title="Wyloguj się" variant="danger" onPress={signOut} />
     </Screen>
   );
 }
