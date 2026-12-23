@@ -65,7 +65,7 @@ export function ProfileView() {
             <Link key={t.id} href={`/profil?tab=${t.id}`} scroll={false} aria-current={tab === t.id ? 'page' : undefined}
               className={`flex min-h-12 items-center rounded-lg px-4 text-[16px] ${tab === t.id ? 'bg-bm-fill-2 font-bold text-bm-accent-ink' : 'hover:bg-bm-fill'}`}>{t.label}</Link>
           ))}
-          <button onClick={async () => { await signOut(); router.replace('/'); }} className="mt-1 flex min-h-12 w-full items-center rounded-lg border-t border-bm-line px-4 text-left font-bold text-bm-accent-ink hover:bg-bm-fill">Wyloguj się</button>
+          <button onClick={async () => { await signOut(); router.replace('/logowanie'); router.refresh(); }} className="mt-1 flex min-h-12 w-full items-center rounded-lg border-t border-bm-line px-4 text-left font-bold text-bm-accent-ink hover:bg-bm-fill">Wyloguj się</button>
         </nav>
         <div className="min-w-0">
           {tab === 'dane' ? <DetailsTab /> : tab === 'karta' ? <CardTab /> : tab === 'nagrody' ? <RewardsTab /> : tab === 'zamowienia' ? <OrdersTab />

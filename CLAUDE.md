@@ -15,7 +15,7 @@ Ten plik czytają oba Claude Code (twój i kolegi). Trzymaj się go przy każdej
 
 1. Konferencja: hero, termin, miejsce, agenda, zapis.
 2. Program: widoczny przycisk „Dołącz do programu”, punkty, gwarancje z faktur.
-3. Konto: logowanie, rejestracja, reset hasła, profil, ustawienia (motyw), **usuwanie konta w aplikacji** (wymóg Apple i Google).
+3. Konto: **zawartość aplikacji i weba tylko po zalogowaniu** (mobile: `Stack.Protected` w `src/app/_layout.tsx`; web: `src/proxy.ts` + `AuthGate`, publiczne ścieżki w `src/lib/public-paths.ts`). Logowanie hasłem albo 6-cyfrowym kodem z maila. Rejestracja, reset hasła, profil, ustawienia (motyw), **usuwanie konta w aplikacji** (wymóg Apple i Google).
 4. Społeczność: inwestorzy (rola klient, w UI „Inwestor”) pytają, wykonawcy odpowiadają; zdjęcia do pytań; **zgłaszanie wpisów, blokowanie autorów, zasady społeczności** (wymóg Apple 1.2). Moderacja w ciągu 24 h w Panelu Budmat (punkt 7).
 
 5. Start (centrum jak w InPost): punkty, karta wykonawcy (QR z `companies.member_code`), aktywne zamówienie, szybkie akcje z ikonami (`QuickAction`) i lista „Twoje sprawy” (`TaskRow`); bez jednakowych kafelków z opisami.

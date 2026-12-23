@@ -21,17 +21,10 @@ insert into public.role_permissions (role, permission) values
 on conflict do nothing;
 
 insert into public.events (id, title, venue, description, is_published) values
-  ('00000000-0000-0000-0000-000000000001', 'Konferencja Budmat razem więcej', 'Hotel Test, Serock',
-   'Dzień nowości w ofercie, warsztatów dla wykonawców i spotkań ze społecznością Budmat.', true)
+  ('00000000-0000-0000-0000-000000000001', 'Razem więcej. Konferencja Budmat 2027', 'Hotel Narvil, Serock',
+   'Dwa dni spotkań, nowości i świętowania z wykonawcami i partnerami Budmat.', true)
 on conflict (id) do nothing;
-
-insert into public.agenda_items (event_id, starts_at, title, sort) values
-  ('00000000-0000-0000-0000-000000000001','09:00','Rejestracja i kawa powitalna',1),
-  ('00000000-0000-0000-0000-000000000001','10:00','Otwarcie konferencji',2),
-  ('00000000-0000-0000-0000-000000000001','10:30','Nowości w ofercie Budmat',3),
-  ('00000000-0000-0000-0000-000000000001','12:00','Lunch',4),
-  ('00000000-0000-0000-0000-000000000001','13:00','Warsztaty dla wykonawców',5),
-  ('00000000-0000-0000-0000-000000000001','15:00','Program Razem więcej',6);
+-- Termin i agenda: migracja 20261223090000_conference_2027.sql
 
 -- Przykładowe nagrody (do zastąpienia katalogiem od Budmat)
 insert into public.rewards (title, description, points_cost, sort)

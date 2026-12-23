@@ -20,6 +20,8 @@ type AuthValue = {
   signOut: () => Promise<void>;
   applyToProgram: (companyName: string, nip: string) => Promise<Result>;
   reload: () => void;
+  sendLoginCode: (email: string) => Promise<Result>;
+  verifyLoginCode: (email: string, code: string) => Promise<Result>;
 };
 
 const Ctx = createContext<AuthValue | null>(null);
@@ -30,6 +32,7 @@ export function plError(message?: string) {
   if (m.includes('invalid login')) return 'Nieprawidłowy e-mail lub hasło.';
   if (m.includes('email not confirmed')) return 'Najpierw potwierdź adres e-mail linkiem z wiadomości.';
   if (m.includes('already registered') || m.includes('already exists')) return 'Konto z tym adresem już istnieje. Zaloguj się.';
+  if (m.includes('expired') || (m.includes('invalid') && m.includes('token'))) return 'Kod jest nieprawidłowy albo wygasł. Wyślij nowy.';
   if (m.includes('rate limit') || m.includes('too many')) return 'Za dużo prób. Odczekaj chwilę i spróbuj ponownie.';
   if (m.includes('już w programie')) return 'Twoje konto jest już w programie.';
   if (m.includes('duplicate key')) return 'Masz już wniosek w weryfikacji.';
@@ -127,8 +130,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   }, [sb]);
 
-  const value = useMemo<AuthValue>(() => ({ status, profile, application, demo: !sb, signIn, signUp, resetPassword, signOut, applyToProgram, reload: () => setTick((t) => t + 1) }),
-    [status, profile, application, sb, signIn, signUp, resetPassword, signOut, applyToProgram]);
+  const sendLoginCode = useCallback<AuthValue['sendLoginCode']>(async (email) => {
+    if (!sb) return { ok: true };
+    const { error } = await sb.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false } });
+    if (error && /signups? not allowed|not found|user/i.test(error.message)) return { ok: false, error: 'Nie ma konta z tym adresem. Załóż konto.' };
+    return error ? { ok: false, error: plError(error.message) } : { ok: true };
+  }, [sb]);
+
+  const verifyLoginCode = useCallback<AuthValue['verifyLoginCode']>(async (email, code) => {
+    if (!sb) return signIn(email, 'demo');
+    const { error } = await sb.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' });
+    return error ? { ok: false, error: plError(error.message) } : { ok: true };
+  }, [sb, signIn]);
+
+  const value = useMemo<AuthValue>(() => ({ status, profile, application, demo: !sb, signIn, signUp, resetPassword, signOut, applyToProgram, sendLoginCode, verifyLoginCode, reload: () => setTick((t) => t + 1) }),
+    [status, profile, application, sb, signIn, signUp, resetPassword, signOut, applyToProgram, sendLoginCode, verifyLoginCode]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

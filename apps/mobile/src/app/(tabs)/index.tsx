@@ -1,3 +1,4 @@
+import { countdown, plural } from '@budmat/core';
 import { roleLabel, space } from '@budmat/theme';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -134,7 +135,8 @@ export default function StartScreen() {
       ) : null}
 
       <Card style={{ padding: 0, gap: 0, overflow: 'hidden' }}>
-        <TaskRow icon="calendar" title={event.title} detail={`${event.date} · ${event.venue}`} href="/conference" />
+        <TaskRow icon="calendar" title="Konferencja Razem więcej" detail={`${event.date} · ${event.venue}`} href="/conference"
+          status={(() => { const l = countdown(event.startsAt); return l ? `za ${l.days} ${plural(l.days, 'dzień', 'dni', 'dni')}` : undefined; })()} tone="accent" />
         <TaskRow icon="users" title="Społeczność" detail="Inwestorzy pytają, wykonawcy odpowiadają" href="/community" last />
       </Card>
     </Screen>

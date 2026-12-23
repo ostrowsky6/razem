@@ -35,6 +35,8 @@ type AuthValue = {
   resendSignupCode: (email: string) => Promise<Result>;
   resetWithCode: (email: string, code: string, password: string) => Promise<Result>;
   updateFullName: (fullName: string) => Promise<Result>;
+  sendLoginCode: (email: string) => Promise<Result>;
+  verifyLoginCode: (email: string, code: string) => Promise<Result>;
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -248,6 +250,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return u.error ? { ok: false, error: plError(u.error.message) } : { ok: true };
   }, []);
 
+  /** Logowanie bez hasła: 6-cyfrowy kod z maila (jak w InPost). Tylko dla istniejących kont. */
+  const sendLoginCode = useCallback<AuthValue['sendLoginCode']>(async (email) => {
+    if (!supabase) return { ok: true };
+    const { error } = await supabase.auth.signInWithOtp({ email: email.trim(), options: { shouldCreateUser: false } });
+    if (error && /signups? not allowed|not found|user/i.test(error.message)) return { ok: false, error: 'Nie ma konta z tym adresem. Załóż konto.' };
+    return error ? { ok: false, error: plError(error.message) } : { ok: true };
+  }, []);
+
+  const verifyLoginCode = useCallback<AuthValue['verifyLoginCode']>(async (email, code) => {
+    if (!supabase) {
+      const d = await loadDemo();
+      const acc: DemoAccount = d && d.profile.email === email.trim() ? { ...d, signedIn: true }
+        : { profile: { id: 'demo', email: email.trim(), fullName: email.split('@')[0], role: 'klient', companyName: null }, application: null, signedIn: true };
+      await saveDemo(acc); setProfile(acc.profile); setApplication(acc.application); setStatus('signedIn');
+      return { ok: true };
+    }
+    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' });
+    return error ? { ok: false, error: plError(error.message) } : { ok: true };
+  }, []);
+
   const updateFullName = useCallback<AuthValue['updateFullName']>(async (fullName) => {
     const name = fullName.trim();
     if (name.length < 2) return { ok: false, error: 'Wpisz imię i nazwisko.' };
@@ -264,8 +286,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [profile]);
 
   const value = useMemo<AuthValue>(
-    () => ({ status, profile, application, demo: !isSupabaseConfigured, signIn, signUp, resetPassword, signOut, deleteAccount, applyToProgram, marketing, setMarketing, verifySignupCode, resendSignupCode, resetWithCode, updateFullName }),
-    [status, profile, application, signIn, signUp, resetPassword, signOut, deleteAccount, applyToProgram, marketing, setMarketing, verifySignupCode, resendSignupCode, resetWithCode, updateFullName],
+    () => ({ status, profile, application, demo: !isSupabaseConfigured, signIn, signUp, resetPassword, signOut, deleteAccount, applyToProgram, marketing, setMarketing, verifySignupCode, resendSignupCode, resetWithCode, updateFullName, sendLoginCode, verifyLoginCode }),
+    [status, profile, application, signIn, signUp, resetPassword, signOut, deleteAccount, applyToProgram, marketing, setMarketing, verifySignupCode, resendSignupCode, resetWithCode, updateFullName, sendLoginCode, verifyLoginCode],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

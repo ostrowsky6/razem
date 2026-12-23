@@ -4,6 +4,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
+import { PhotoViewer } from '@/components/PhotoViewer';
 import { decideWarranty, listWarranties, warrantyFileUrl, type AdminWarranty } from '@/data/admin';
 import { useTheme } from '@/theme/ThemeProvider';
 import { BackHeader, Badge, Button, Card, Icon, Notice, Screen, Segmented, Text, TextField } from '@/ui';
@@ -35,6 +36,7 @@ function WarrantyCard({ w, onDone }: { w: AdminWarranty; onDone: (m: { tone: 'ok
   const [points, setPoints] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
+  const [viewer, setViewer] = useState<number | null>(null);
   const pdf = w.file_path?.endsWith('.pdf');
   useEffect(() => { if (w.file_path) warrantyFileUrl(w.file_path).then(setUrl); }, [w.file_path]);
 
@@ -56,11 +58,12 @@ function WarrantyCard({ w, onDone }: { w: AdminWarranty; onDone: (m: { tone: 'ok
       {!w.file_path ? <Notice tone="warn">Brak załączonej faktury.</Notice> : pdf ? (
         <Button title="Otwórz fakturę (PDF)" variant="secondary" disabled={!url} onPress={() => url && Linking.openURL(url)} />
       ) : (
-        <Pressable accessibilityRole="imagebutton" accessibilityLabel="Faktura, otwórz w pełnym rozmiarze" onPress={() => url && Linking.openURL(url)}
+        <Pressable accessibilityRole="imagebutton" accessibilityLabel="Faktura, otwórz na pełnym ekranie" onPress={() => url && setViewer(0)}
           style={{ borderRadius: 12, overflow: 'hidden', backgroundColor: c.fill, height: 220, alignItems: 'center', justifyContent: 'center' }}>
           {url ? <Image source={{ uri: url }} style={{ width: '100%', height: '100%' }} contentFit="contain" /> : <Icon name="doc" color={c.muted} size={32} />}
         </Pressable>
       )}
+      {url && !pdf ? <PhotoViewer key={viewer ?? -1} urls={[url]} index={viewer} onClose={() => setViewer(null)} /> : null}
       {w.status === 'pending' ? (
         <>
           <TextField label="Ważna do (RRRR-MM-DD)" value={until} onChangeText={setUntil} keyboardType="numbers-and-punctuation" />

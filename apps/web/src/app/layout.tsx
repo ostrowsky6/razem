@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import '@fontsource-variable/roboto';
 
+import { AuthGate } from '@/components/AuthGate';
 import { AuthProvider } from '@/components/AuthProvider';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
@@ -28,7 +29,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </a>
         <AuthProvider>
           <SiteHeader />
-          <main id="tresc">{children}</main>
+          <main id="tresc"><AuthGate>{children}</AuthGate></main>
           <SiteFooter />
         </AuthProvider>
       </body>

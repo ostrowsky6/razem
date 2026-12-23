@@ -2,8 +2,9 @@ import { space } from '@budmat/theme';
 import { Image } from 'expo-image';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 
+import { PhotoViewer } from '@/components/PhotoViewer';
 import { complaintFileUrls, listComplaints, updateComplaint, type AdminComplaint, type ComplaintStatus } from '@/data/admin';
 import { BackHeader, Badge, Button, Card, Notice, Screen, Segmented, Text, TextField } from '@/ui';
 
@@ -30,6 +31,7 @@ function ComplaintCard({ x, onDone }: { x: AdminComplaint; onDone: (m: { tone: '
   const [urls, setUrls] = useState<string[]>([]);
   const [status, setStatus] = useState<ComplaintStatus>(x.status === 'new' ? 'in_review' : x.status);
   const [response, setResponse] = useState(x.response ?? '');
+  const [viewer, setViewer] = useState<number | null>(null);
   useEffect(() => { complaintFileUrls(x.files.map((f) => f.path)).then(setUrls); }, [x.files]);
   async function save() {
     const r = await updateComplaint(x.id, status, response);
@@ -47,12 +49,13 @@ function ComplaintCard({ x, onDone }: { x: AdminComplaint; onDone: (m: { tone: '
       {urls.length ? (
         <ScrollView horizontal contentContainerStyle={{ gap: space[2] }}>
           {urls.map((u, i) => (
-            <Pressable key={u} accessibilityRole="imagebutton" accessibilityLabel={`Zdjęcie ${i + 1}, otwórz`} onPress={() => Linking.openURL(u)}>
+            <Pressable key={u} accessibilityRole="imagebutton" accessibilityLabel={`Zdjęcie ${i + 1}, otwórz`} onPress={() => setViewer(i)}>
               <Image source={{ uri: u }} style={{ width: 120, height: 120, borderRadius: 12 }} contentFit="cover" />
             </Pressable>
           ))}
         </ScrollView>
       ) : null}
+      <PhotoViewer key={viewer ?? -1} urls={urls} index={viewer} onClose={() => setViewer(null)} />
       <Segmented<ComplaintStatus> label="Stan" value={status} onChange={setStatus} options={[{ value: 'in_review', label: 'Rozpatr.' }, { value: 'accepted', label: 'Uznana' }, { value: 'rejected', label: 'Nieuznana' }, { value: 'resolved', label: 'Koniec' }]} />
       <TextField label="Odpowiedź dla klienta" value={response} onChangeText={setResponse} multiline style={{ minHeight: 96, textAlignVertical: 'top' }} />
       <Button title="Zapisz i powiadom" onPress={save} />
