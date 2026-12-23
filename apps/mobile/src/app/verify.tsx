@@ -36,7 +36,8 @@ export default function VerifyScreen() {
   return (
     <Screen edges={['top', 'bottom']}>
       <BackHeader title="Potwierdź e-mail" fallback="/login" />
-      <Text color="ink2">Wysłaliśmy kod na {email}. Wpisz go poniżej, żeby potwierdzić konto.</Text>
+      <Text color="ink2">Wysłaliśmy wiadomość na {email}. Wpisz kod z maila albo kliknij w mailu link potwierdzający i wróć tu, żeby się zalogować.</Text>
+      <Button title="Kliknąłem link, zaloguj mnie" variant="secondary" onPress={() => router.replace('/login')} />
       <TextField
         label="Kod z maila"
         value={code}
