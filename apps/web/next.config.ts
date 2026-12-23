@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  transpilePackages: ["@budmat/theme"],
+  transpilePackages: ["@budmat/theme", "@budmat/core"],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

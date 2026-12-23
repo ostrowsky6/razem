@@ -64,10 +64,13 @@ export default function RegisterScreen() {
         </>
       ) : null}
       <Checkbox checked={f.acceptTerms} onChange={(v) => set('acceptTerms', v)} error={errors.acceptTerms}>
-        <Text>Akceptuję <Link href="/legal"><Text color="link" style={{ textDecorationLine: 'underline' }}>regulamin i politykę prywatności</Text></Link> (wymagane).</Text>
+        <Text>
+          Akceptuję <Link href="/legal/regulamin"><Text color="link" style={{ textDecorationLine: 'underline' }}>regulamin</Text></Link> i zapoznałem się z{' '}
+          <Link href="/legal/prywatnosc"><Text color="link" style={{ textDecorationLine: 'underline' }}>polityką prywatności</Text></Link> (wymagane).
+        </Text>
       </Checkbox>
       <Checkbox checked={f.marketing} onChange={(v) => set('marketing', v)}>
-        <Text>Chcę dostawać informacje o nowościach i promocjach Budmat (opcjonalnie).</Text>
+        <Text>Chcę dostawać informacje o nowościach i promocjach Budmat (opcjonalnie, zgodę możesz wycofać w ustawieniach).</Text>
       </Checkbox>
       {serverError ? <Notice tone="bad">{serverError}</Notice> : null}
       <Button title={firma ? 'Załóż konto i dołącz do programu' : 'Załóż konto'} onPress={submit} loading={busy} />

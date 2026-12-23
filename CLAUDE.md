@@ -31,6 +31,13 @@ Na później: Społeczność, urlopy i panel dyrektora, panel administratora. Sc
 - **Pakiety w aplikacji mobilnej:** wersje zgodne z SDK z `node_modules/expo/bundledNativeModules.json` (lub `npx @expo/agent-cli install` tam, gdzie jest sieć).
 - Brak kluczy Supabase w `.env` = tryb demonstracyjny z danymi z `src/data/demo.ts` / `src/lib/demo.ts`. Aplikacja musi działać w obu trybach.
 
+## Wymogi sklepów (App Store i Google Play)
+
+- Szczegóły i odpowiedzi do formularzy: `docs/sklepy.md`. Aktualizuj go, gdy zmieniasz zbierane dane lub uprawnienia.
+- Polityka prywatności i regulamin tylko w `packages/core/src/legal.ts` (używają ich mobile i web).
+- Nowe uprawnienie telefonu (aparat, zdjęcia, powiadomienia) = opis po polsku w `app.json` + wpis w `docs/sklepy.md`.
+- Nie usuwaj: usuwania konta w aplikacji i na `/usun-konto`, stron `/prywatnosc`, `/regulamin`, `/pomoc`, konta recenzenta (`supabase/review`).
+
 ## Przed oddaniem zmiany
 
 ```bash
