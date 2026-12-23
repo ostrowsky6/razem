@@ -1,13 +1,11 @@
 import { budmatFacts, countdown, plural } from '@budmat/core';
 import { space } from '@budmat/theme';
 import { useEffect, useState } from 'react';
-import { LayoutAnimation, Linking, Platform, Pressable, StyleSheet, UIManager, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { useEvent } from '@/data/useEvent';
 import { useTheme } from '@/theme/ThemeProvider';
 import { BackHeader, Button, Card, Chevron, Screen, Text } from '@/ui';
-
-if (Platform.OS === 'android') UIManager.setLayoutAnimationEnabledExperimental?.(true);
 
 /** Ile zostało do startu: odświeżane co sekundę, tylko gdy ekran jest otwarty. */
 function useCountdown(startsAt: string | null) {
@@ -20,8 +18,9 @@ export default function ConferenceScreen() {
   const { c } = useTheme();
   const e = useEvent();
   const left = useCountdown(e.startsAt);
-  const [open, setOpen] = useState<number | null>(null);
-  const toggle = (i: number) => { LayoutAnimation.configureNext(LayoutAnimation.create(200, 'easeOut', 'opacity')); setOpen(open === i ? null : i); };
+  // Pierwszy punkt otwarty, żeby było widać, że agenda się rozwija (jak na webie).
+  const [open, setOpen] = useState<number | null>(0);
+  const toggle = (i: number) => setOpen((cur) => (cur === i ? null : i));
   const cells = left ? [
     { n: left.days, l: plural(left.days, 'dzień', 'dni', 'dni') },
     { n: left.hours, l: plural(left.hours, 'godzina', 'godziny', 'godzin') },
@@ -70,7 +69,7 @@ export default function ConferenceScreen() {
             return (
               <View key={a.time + a.title} style={i ? { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.line } : undefined}>
                 <Pressable accessibilityRole="button" accessibilityState={{ expanded: isOpen }} accessibilityLabel={`${a.time}, ${a.title}`} accessibilityHint={a.description ? 'Pokazuje szczegóły' : undefined}
-                  disabled={!a.description} onPress={() => toggle(i)}
+                  onPress={() => a.description && toggle(i)} hitSlop={4}
                   style={({ pressed }) => [styles.row, { backgroundColor: pressed ? c.fill : 'transparent' }]}>
                   <Text variant="bodyStrong" color="accentInk" style={{ width: 52, fontVariant: ['tabular-nums'] }}>{a.time}</Text>
                   <Text variant="bodyStrong" style={{ flex: 1 }}>{a.title}</Text>

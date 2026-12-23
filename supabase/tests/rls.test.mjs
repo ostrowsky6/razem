@@ -183,4 +183,11 @@ r=await as(RV,`select redeem_reward(id) from rewards order by points_cost limit 
 r=await as(U.admin,`select set_redemption_status($1,'approved','Odbiór w oddziale Gostynin')`,[RD2]); ok('admin oznacza nagrodę jako gotową', !r.error);
 r=await as(RV,`select count(*)::int n from notifications where title='Nagroda gotowa do odbioru'`); ok('wykonawca dostaje „Nagroda gotowa do odbioru”', r.rows?.[0]?.n===1);
 
+// zatwierdzenie własnego wniosku nie odbiera roli admina
+await db.query(`insert into program_applications(user_id, company_name, nip) values($1,'Budmat','7740015083')`,[U.admin]);
+const AAP=(await db.query(`select id from program_applications where user_id=$1 and status='pending'`,[U.admin])).rows[0].id;
+r=await as(U.admin,`select decide_program_application($1,true)`,[AAP]); ok('admin zatwierdza własny wniosek', !r.error);
+r=await db.query(`select role::text r, company_id from profiles where id=$1`,[U.admin]); ok('admin zostaje adminem po zatwierdzeniu i ma firmę', r.rows[0].r==='admin' && !!r.rows[0].company_id);
+r=await as(U.admin,`select count(*)::int n from admin_users()`); ok('panel dalej działa po dołączeniu admina do firmy', r.rows?.[0]?.n>=1);
+
 if (failed) { console.error(`\n${failed} test(ów) nie przeszło`); process.exit(1); } else console.log('\nWszystkie testy bazy przeszły.');

@@ -100,15 +100,17 @@ export default function StartScreen() {
         </Card>
       ) : null}
 
+      {admin ? (
+        <View style={styles.actions} accessibilityRole="menu" accessibilityLabel="Skróty panelu Budmat">
+          <QuickAction icon="shield" label="Gwarancje" href="/admin/warranties" badge={todo?.warranties || undefined} />
+          <QuickAction icon="building" label="Wnioski" href="/admin/applications" badge={todo?.applications || undefined} />
+          <QuickAction icon="gift" label="Nagrody" href="/admin/rewards" badge={todo?.redemptions || undefined} />
+          <QuickAction icon="users" label="Konta" href="/admin/users" />
+        </View>
+      ) : null}
+
       <View style={styles.actions} accessibilityRole="menu">
-        {admin ? (
-          <>
-            <QuickAction icon="shield" label="Gwarancje" href="/admin/warranties" badge={todo?.warranties || undefined} />
-            <QuickAction icon="building" label="Wnioski" href="/admin/applications" badge={todo?.applications || undefined} />
-            <QuickAction icon="gift" label="Nagrody" href="/admin/rewards" badge={todo?.redemptions || undefined} />
-            <QuickAction icon="users" label="Konta" href="/admin/users" />
-          </>
-        ) : member ? (
+        {member ? (
           <>
             <QuickAction icon="truck" label="Zamówienia" href="/orders" badge={active.length || undefined} />
             <QuickAction icon="shield" label="Gwarancja" href="/warranty/new" />
@@ -119,7 +121,7 @@ export default function StartScreen() {
           <>
             <QuickAction icon="chat" label="Zapytaj" href="/community/ask" />
             <QuickAction icon="pin" label="Oddziały" href="/branches" />
-            {status === 'signedIn' ? <QuickAction icon="alert" label="Reklamacja" href="/complaints" /> : <QuickAction icon="users" label="Społeczność" href="/community" />}
+            <QuickAction icon="alert" label="Reklamacja" href="/complaints" />
             <QuickAction icon="calendar" label="Konferencja" href="/conference" />
           </>
         )}

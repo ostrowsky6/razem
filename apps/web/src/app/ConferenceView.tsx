@@ -63,11 +63,11 @@ export function ConferenceView() {
           </div>
           <div className="relative hidden h-[470px] w-[640px] shrink-0 xl:block" aria-hidden>
             <img src="/hero-house.svg" alt="" width={640} height={470} className="block" />
-            <div className="absolute left-2.5 top-24 flex items-center gap-3 whitespace-nowrap rounded-2xl bg-bm-surface py-3 pl-3 pr-5 text-bm-ink shadow-[0_18px_40px_rgba(5,7,26,0.45)]">
+            <div className="absolute left-0 top-6 flex items-center gap-3 whitespace-nowrap rounded-2xl bg-bm-surface py-3 pl-3 pr-5 text-bm-ink shadow-[0_18px_40px_rgba(5,7,26,0.45)]">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-bm-bad-bg text-bm-accent-ink"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></svg></span>
               <span className="leading-tight"><span className="block text-[13px] text-bm-muted">Za zakup dachu</span><b className="text-[17px]">+250 pkt</b></span>
             </div>
-            <div className="absolute -right-2.5 top-[318px] flex items-center gap-3 whitespace-nowrap rounded-2xl bg-bm-surface py-3 pl-3 pr-5 text-bm-ink shadow-[0_18px_40px_rgba(5,7,26,0.45)]">
+            <div className="absolute right-4 top-[400px] flex items-center gap-3 whitespace-nowrap rounded-2xl bg-bm-surface py-3 pl-3 pr-5 text-bm-ink shadow-[0_18px_40px_rgba(5,7,26,0.45)]">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-bm-ok-bg text-bm-ok-ink"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z" /><path d="M8.5 12l2.5 2.5 4.5-5" /></svg></span>
               <span className="leading-tight"><span className="block text-[13px] text-bm-muted">Gwarancja z faktury</span><b className="text-[17px]">Zarejestrowana</b></span>
             </div>
