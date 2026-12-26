@@ -1,11 +1,12 @@
 import { space } from '@budmat/theme';
 import { Image } from 'expo-image';
-import { useFocusEffect } from 'expo-router';
+
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { PhotoViewer } from '@/components/PhotoViewer';
 import { complaintFileUrls, listComplaints, updateComplaint, type AdminComplaint, type ComplaintStatus } from '@/data/admin';
+import { useLoadOnFocus } from '@/lib/useLoadOnFocus';
 import { BackHeader, Badge, Button, Card, Loading, Notice, Screen, Segmented, Text, TextField } from '@/ui';
 
 const label: Record<ComplaintStatus, string> = { new: 'Przyjęta', in_review: 'Rozpatrywana', accepted: 'Uznana', rejected: 'Nieuznana', resolved: 'Zakończona' };
@@ -15,7 +16,7 @@ export default function AdminComplaints() {
   const [list, setList] = useState<AdminComplaint[] | null>(null);
   const [msg, setMsg] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
   const load = useCallback(() => { setList(null); return listComplaints(open).then((r) => (r.ok ? setList(r.data) : setMsg({ tone: 'bad', text: r.error }))); }, [open]);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useLoadOnFocus(load);
   return (
     <Screen edges={['top', 'bottom']} onRefresh={load}>
       <BackHeader title="Reklamacje" fallback="/admin" />

@@ -1,8 +1,9 @@
 import { roleLabel, space } from '@budmat/theme';
-import { useFocusEffect } from 'expo-router';
+
 import { useCallback, useMemo, useState } from 'react';
 
 import { listUsers, type AdminUser } from '@/data/admin';
+import { useLoadOnFocus } from '@/lib/useLoadOnFocus';
 import { BackHeader, Card, Loading, Notice, Screen, Segmented, TaskRow, Text, TextField } from '@/ui';
 
 type F = 'wykonawcy' | 'dystrybutorzy' | 'wszyscy';
@@ -14,7 +15,7 @@ export default function AdminUsers() {
   const [q, setQ] = useState('');
   const [f, setF] = useState<F>('wykonawcy');
   const load = useCallback(() => listUsers().then((r) => (r.ok ? (setList(r.data), setErr(null)) : setErr(r.error))), []);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useLoadOnFocus(load);
   const shown = useMemo(() => (list ?? []).filter((u) => {
     if (f === 'wykonawcy' && !['wykonawca', 'dyrektor', 'pracownik'].includes(u.role)) return false;
     if (f === 'dystrybutorzy' && u.role !== 'dystrybutor') return false;

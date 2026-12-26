@@ -1,9 +1,10 @@
 import { space } from '@budmat/theme';
-import { useFocusEffect } from 'expo-router';
+
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
 import { decideApplication, listApplications, type Application } from '@/data/admin';
+import { useLoadOnFocus } from '@/lib/useLoadOnFocus';
 import { BackHeader, Button, Card, Loading, Notice, Screen, Text, TextField } from '@/ui';
 
 export default function AdminApplications() {
@@ -11,7 +12,7 @@ export default function AdminApplications() {
   const [msg, setMsg] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
   const [reason, setReason] = useState<Record<string, string>>({});
   const load = useCallback(() => listApplications().then((r) => (r.ok ? setList(r.data) : setMsg({ tone: 'bad', text: r.error }))), []);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useLoadOnFocus(load);
   async function decide(a: Application, approve: boolean) {
     if (!approve && (reason[a.id] ?? '').trim().length < 3) return setMsg({ tone: 'bad', text: 'Wpisz powód odrzucenia, zobaczy go wnioskujący.' });
     const r = await decideApplication(a.id, approve, reason[a.id]);

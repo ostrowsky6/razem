@@ -1,9 +1,10 @@
 import { space } from '@budmat/theme';
-import { useFocusEffect } from 'expo-router';
+
 import { useCallback, useState } from 'react';
 import { Alert, View } from 'react-native';
 
 import { listRedemptions, setRedemption, type AdminRedemption } from '@/data/admin';
+import { useLoadOnFocus } from '@/lib/useLoadOnFocus';
 import { BackHeader, Badge, Button, Card, Loading, Notice, Screen, Segmented, Text, TextField } from '@/ui';
 
 const pl = new Intl.NumberFormat('pl-PL');
@@ -17,7 +18,7 @@ export default function AdminRewards() {
   const [note, setNote] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
   const load = useCallback(() => { setList(null); return listRedemptions(open).then((r) => (r.ok ? setList(r.data) : setMsg({ tone: 'bad', text: r.error }))); }, [open]);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useLoadOnFocus(load);
 
   async function go(x: AdminRedemption, status: AdminRedemption['status']) {
     const run = async () => {

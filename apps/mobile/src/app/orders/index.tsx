@@ -1,9 +1,10 @@
 import { space } from '@budmat/theme';
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { listOrders, orderStatusLabel, type Order } from '@/data/loyalty';
+import { useLoadOnFocus } from '@/lib/useLoadOnFocus';
 import { BackHeader, Badge, Card, Empty, ErrorState, Loading, Notice, Screen, Text } from '@/ui';
 
 const orderTone = (s: Order['status']) => (s === 'delivered' ? 'ok' : s === 'cancelled' ? 'bad' : s === 'shipping' || s === 'ready' ? 'accent' : 'info');
@@ -12,7 +13,7 @@ export default function OrdersScreen() {
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(() => listOrders().then((r) => (r.ok ? (setOrders(r.data), setError(null)) : setError(r.error))), []);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useLoadOnFocus(load);
 
   return (
     <Screen edges={['top', 'bottom']} onRefresh={load}>

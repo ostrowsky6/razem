@@ -1,8 +1,9 @@
 import { roleLabel, space } from '@budmat/theme';
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
+import { useLoadOnFocus } from '@/lib/useLoadOnFocus';
 import { useAuth } from '@/auth/AuthProvider';
 import { listAllQuestions, listReports, moderate, setQuestionHidden, type AdminQuestion, type AdminReport } from '@/data/admin';
 import { BackHeader, Badge, Button, Card, Loading, Notice, Screen, Segmented, Text } from '@/ui';
@@ -19,7 +20,7 @@ export default function AdminCommunity() {
     if (tab === 'reports') return listReports().then((r) => (r.ok ? setReports(r.data) : setMsg({ tone: 'bad', text: r.error })));
     return listAllQuestions().then((r) => (r.ok ? setQs(r.data) : setMsg({ tone: 'bad', text: r.error })));
   }, [tab]);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useLoadOnFocus(load);
 
   async function act(r: AdminReport, a: 'remove' | 'dismiss') {
     const x = await moderate(r, a, profile!.id);

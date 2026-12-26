@@ -1,9 +1,10 @@
 import { space } from '@budmat/theme';
-import { useFocusEffect } from 'expo-router';
+
 import { useCallback, useState } from 'react';
 import { Alert, View } from 'react-native';
 
 import { listRewards, redeemReward, type Redemption, type Reward } from '@/data/loyalty';
+import { useLoadOnFocus } from '@/lib/useLoadOnFocus';
 import { BackHeader, Badge, Button, Card, Loading, Notice, Screen, Text } from '@/ui';
 
 const pl = new Intl.NumberFormat('pl-PL');
@@ -20,7 +21,7 @@ export default function RewardsScreen() {
     const r = await listRewards();
     if (r.ok) setData(r.data); else setError(r.error);
   }, []);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useLoadOnFocus(load);
 
   function ask(w: Reward) {
     Alert.alert(w.title, `Wymienić ${pl.format(w.pointsCost)} pkt na tę nagrodę? Budmat skontaktuje się w sprawie odbioru.`, [

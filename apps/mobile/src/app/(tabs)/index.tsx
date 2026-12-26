@@ -1,6 +1,6 @@
 import { countdown, plural } from '@budmat/core';
 import { brand, roleLabel, space } from '@budmat/theme';
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -9,6 +9,7 @@ import { getOverview, type Overview } from '@/data/admin';
 import { listQuestions } from '@/data/community';
 import { listOrders, orderStatusLabel, type Order } from '@/data/loyalty';
 import { useEvent } from '@/data/useEvent';
+import { useLoadOnFocus } from '@/lib/useLoadOnFocus';
 import { useProgram } from '@/data/useProgram';
 import { useTheme } from '@/theme/ThemeProvider';
 import { AppHeader, Button, Card, Icon, QuickAction, Screen, TaskRow, Text } from '@/ui';
@@ -42,7 +43,8 @@ export default function StartScreen() {
   }, [member, status, profile?.id, admin]); // eslint-disable-line react-hooks/exhaustive-deps
   // Inne konto lub rola: pobierz od nowa bez czekania na 30 s.
   useEffect(() => { lastLoad.current = 0; }, [member, admin, profile?.id]);
-  useFocusEffect(useCallback(() => { load(false); }, [load]));
+  const loadIfStale = useCallback(() => load(false), [load]);
+  useLoadOnFocus(loadIfStale);
 
   const active = orders.filter((o) => o.status !== 'delivered' && o.status !== 'cancelled');
   const pendingWarranties = !member ? 0 : program?.warranties.filter((w) => w.status === 'pending').length ?? 0;
