@@ -1,8 +1,9 @@
 import { roleLabel, roles, space, type Role } from '@budmat/theme';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Linking, View } from 'react-native';
 
+import { useLoadOnFocus } from '@/lib/useLoadOnFocus';
 import { useAuth } from '@/auth/AuthProvider';
 import { getUserDetails, listUsers, setUserBlocked, setUserRole, type AdminUser, type UserDetails } from '@/data/admin';
 import { BackHeader, Badge, Button, Card, ListRow, Loading, Notice, Screen, Text } from '@/ui';
@@ -21,7 +22,7 @@ export default function AdminUser() {
     if (r.ok) setU(r.data.find((x) => x.id === id) ?? null); else setMsg({ tone: 'bad', text: r.error });
     setD(await getUserDetails(id));
   }, [id]);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useLoadOnFocus(load);
   if (!u) return <Screen><BackHeader title="Konto" fallback="/admin/users" />{msg ? <Notice tone="bad">{msg.text}</Notice> : <Loading rows={2} />}</Screen>;
   const me = u.id === profile?.id;
 

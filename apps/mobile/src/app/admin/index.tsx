@@ -1,16 +1,17 @@
 import { space } from '@budmat/theme';
-import { useFocusEffect } from 'expo-router';
+
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
 import { getOverview, type Overview } from '@/data/admin';
+import { useLoadOnFocus } from '@/lib/useLoadOnFocus';
 import { BackHeader, Card, ErrorState, Notice, Screen, TaskRow, Text } from '@/ui';
 
 export default function AdminHome() {
   const [o, setO] = useState<Overview | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const load = useCallback(() => getOverview().then((r) => (r.ok ? (setO(r.data), setErr(null)) : setErr(r.error))), []);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useLoadOnFocus(load);
   const n = (v?: number) => (v ? String(v) : undefined);
   return (
     <Screen edges={['top', 'bottom']} onRefresh={load}>

@@ -5,13 +5,13 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useAuth } from '@/auth/AuthProvider';
-import { Button, Logo, Notice, Screen, Segmented, Text, TextField } from '@/ui';
+import { Button, Card, Logo, Notice, Screen, Segmented, Text, TextField } from '@/ui';
 
 type Mode = 'code' | 'password';
 
 /** Ekran wejściowy: bez logowania nie widać zawartości aplikacji. Kod z maila albo hasło. */
 export default function LoginScreen() {
-  const { signIn, sendLoginCode, verifyLoginCode, demo } = useAuth();
+  const { signIn, sendLoginCode, verifyLoginCode, signInDemo, demo } = useAuth();
   const [mode, setMode] = useState<Mode>('password');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -63,7 +63,16 @@ export default function LoginScreen() {
           <Text color="ink2" style={{ marginTop: space[2] }}>Program Budmat dla wykonawców, dystrybutorów i inwestorów. Zaloguj się, żeby zobaczyć punkty, zamówienia i społeczność.</Text>
         </View>
       </View>
-      {demo ? <Notice tone="warn" title="Tryb demonstracyjny">Baza nie jest podłączona: wpisz dowolny e-mail i dowolne 6 cyfr albo hasło.</Notice> : null}
+      {demo ? (
+        <Card>
+          <Text variant="bodyStrong">Wersja demonstracyjna</Text>
+          <Text color="ink2">Dane są przykładowe. Wybierz, kim chcesz wejść:</Text>
+          <Button title="Wykonawca (Dach-Pol)" onPress={() => signInDemo('wykonawca')} />
+          <Button title="Inwestor" variant="secondary" onPress={() => signInDemo('klient')} />
+          <Button title="Administrator Budmat" variant="secondary" onPress={() => signInDemo('admin')} />
+          <Text variant="small" color="muted">Możesz też wpisać dowolny e-mail i hasło poniżej.</Text>
+        </Card>
+      ) : null}
       <Segmented<Mode> label="Sposób logowania" value={mode} onChange={(m) => { setMode(m); setError(null); }}
         options={[{ value: 'password', label: 'Hasło' }, { value: 'code', label: 'Kod z maila' }]} />
       <TextField label="E-mail" value={email} onChangeText={(v) => { setEmail(v); if (sentTo) setSentTo(null); }} error={emailError} autoCapitalize="none" autoComplete="email"

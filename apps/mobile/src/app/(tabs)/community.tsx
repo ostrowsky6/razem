@@ -1,8 +1,9 @@
 import { space } from '@budmat/theme';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { memo, useCallback, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, View } from 'react-native';
 
+import { useLoadOnFocus } from '@/lib/useLoadOnFocus';
 import { useAuth } from '@/auth/AuthProvider';
 import { communityRoleLabel, listQuestions, timeAgo, type Filter, type Question } from '@/data/community';
 import { useTheme } from '@/theme/ThemeProvider';
@@ -22,7 +23,7 @@ export default function CommunityScreen() {
     if (r.ok) { setItems(r.data); setError(null); } else setError(r.error);
   }, [filter, status, profile?.id]);
 
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useLoadOnFocus(load);
 
   const [refreshing, setRefreshing] = useState(false);
   const refresh = useCallback(async () => { setRefreshing(true); try { await load(); } finally { setRefreshing(false); } }, [load]);

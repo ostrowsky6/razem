@@ -1,11 +1,12 @@
 import { space } from '@budmat/theme';
 import { Image } from 'expo-image';
-import { useFocusEffect } from 'expo-router';
+
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 
 import { PhotoViewer } from '@/components/PhotoViewer';
 import { decideWarranty, listWarranties, warrantyFileUrl, type AdminWarranty } from '@/data/admin';
+import { useLoadOnFocus } from '@/lib/useLoadOnFocus';
 import { useTheme } from '@/theme/ThemeProvider';
 import { BackHeader, Badge, Button, Card, Icon, Loading, Notice, Screen, Segmented, Text, TextField } from '@/ui';
 
@@ -17,7 +18,7 @@ export default function AdminWarranties() {
   const [list, setList] = useState<AdminWarranty[] | null>(null);
   const [msg, setMsg] = useState<{ tone: 'ok' | 'bad'; text: string } | null>(null);
   const load = useCallback(() => { setList(null); return listWarranties(tab).then((r) => (r.ok ? setList(r.data) : setMsg({ tone: 'bad', text: r.error }))); }, [tab]);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useLoadOnFocus(load);
   return (
     <Screen edges={['top', 'bottom']} onRefresh={load}>
       <BackHeader title="Gwarancje" fallback="/admin" />

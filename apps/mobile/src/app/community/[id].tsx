@@ -1,10 +1,11 @@
 import { space } from '@budmat/theme';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Image } from 'expo-image';
 import { Alert, Pressable, View } from 'react-native';
 
 import { PhotoViewer } from '@/components/PhotoViewer';
+import { useLoadOnFocus } from '@/lib/useLoadOnFocus';
 import { useAuth } from '@/auth/AuthProvider';
 import { answerQuestion, blockUser, canAnswer, communityRoleLabel, deleteEntry, getQuestion, timeAgo, type Entry, type QuestionDetail } from '@/data/community';
 import { BackHeader, Badge, Button, Card, Loading, Notice, Screen, Text, TextField } from '@/ui';
@@ -52,7 +53,7 @@ export default function QuestionScreen() {
     const r = await getQuestion(id);
     if (r.ok) { setQ(r.data); setError(null); } else setError(r.error);
   }, [id]);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useLoadOnFocus(load);
 
   const changed = (gone?: boolean) => (gone ? router.back() : load());
 

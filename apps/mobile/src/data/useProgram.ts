@@ -1,8 +1,8 @@
-import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
 import { demoProgram } from '@/data/demo';
 import { myCompanyId, supabase } from '@/lib/supabase';
+import { useLoadOnFocus } from '@/lib/useLoadOnFocus';
 
 export type Warranty = { id: string; product: string; doc: string; status: 'active' | 'pending' | 'rejected'; until: string | null };
 export type ProgramData = { points: number; lastAward: number; warranties: Warranty[] };
@@ -55,6 +55,7 @@ export function useProgram(enabled: boolean) {
     }
   }, [enabled]);
 
-  useFocusEffect(useCallback(() => { reload(false); }, [reload]));
+  const reloadIfStale = useCallback(() => reload(false), [reload]);
+  useLoadOnFocus(reloadIfStale);
   return { data, error, reload };
 }

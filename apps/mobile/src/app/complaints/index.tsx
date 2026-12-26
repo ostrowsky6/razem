@@ -1,8 +1,9 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
 import { complaintStatusLabel, listComplaints, type Complaint } from '@/data/loyalty';
+import { useLoadOnFocus } from '@/lib/useLoadOnFocus';
 import { BackHeader, Badge, Button, Card, Empty, ErrorState, Loading, Notice, Screen, Text } from '@/ui';
 
 const tone = (s: Complaint['status']) => (s === 'accepted' || s === 'resolved' ? 'ok' : s === 'rejected' ? 'bad' : s === 'in_review' ? 'info' : 'warn');
@@ -11,7 +12,7 @@ export default function ComplaintsScreen() {
   const [items, setItems] = useState<Complaint[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(() => listComplaints().then((r) => (r.ok ? (setItems(r.data), setError(null)) : setError(r.error))), []);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useLoadOnFocus(load);
 
   return (
     <Screen edges={['top', 'bottom']} onRefresh={load}>

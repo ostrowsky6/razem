@@ -24,3 +24,7 @@ apps/web/next-env.d.ts
 *.log
 coverage/
 .vercel
+
+# Makieta funkcjonalna (budowana skryptem)
+apps/mobile/dist-demo/
+apps/mobile/.demo-export/

@@ -36,6 +36,8 @@ type AuthValue = {
   resetWithCode: (email: string, code: string, password: string) => Promise<Result>;
   updateFullName: (fullName: string) => Promise<Result>;
   sendLoginCode: (email: string) => Promise<Result>;
+  /** Tylko tryb demonstracyjny (bez bazy): wejście jednym dotknięciem jako wybrana rola. */
+  signInDemo: (as: 'wykonawca' | 'klient' | 'admin') => Promise<void>;
   verifyLoginCode: (email: string, code: string) => Promise<Result>;
 };
 
@@ -151,6 +153,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     const { error } = await supabase.auth.signInWithPassword({ email: normEmail(email), password });
     return error ? { ok: false, error: plError(error.message) } : { ok: true };
+  }, []);
+
+  const signInDemo = useCallback<AuthValue['signInDemo']>(async (as) => {
+    const people: Record<typeof as, Profile> = {
+      wykonawca: { id: 'demo', email: 'piotr@dach-pol.pl', fullName: 'Piotr Ostrowski', role: 'wykonawca', companyName: 'Dach-Pol' },
+      klient: { id: 'demo-inwestor', email: 'ewa.nowak@example.pl', fullName: 'Ewa Nowak', role: 'klient', companyName: null },
+      admin: { id: 'demo-admin', email: 'admin@budmat.com', fullName: 'Piotr Ostrowski', role: 'admin', companyName: 'Budmat Bogdan Więcek' },
+    };
+    const acc: DemoAccount = { profile: people[as], application: null, signedIn: true };
+    await saveDemo(acc);
+    setProfile(acc.profile); setApplication(null); setStatus('signedIn');
   }, []);
 
   const signUp = useCallback<AuthValue['signUp']>(async (i) => {
@@ -303,8 +316,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [profile]);
 
   const value = useMemo<AuthValue>(
-    () => ({ status, profile, application, demo: !isSupabaseConfigured, signIn, signUp, resetPassword, signOut, deleteAccount, applyToProgram, marketing, setMarketing, verifySignupCode, resendSignupCode, resetWithCode, updateFullName, sendLoginCode, verifyLoginCode }),
-    [status, profile, application, signIn, signUp, resetPassword, signOut, deleteAccount, applyToProgram, marketing, setMarketing, verifySignupCode, resendSignupCode, resetWithCode, updateFullName, sendLoginCode, verifyLoginCode],
+    () => ({ status, profile, application, demo: !isSupabaseConfigured, signIn, signUp, resetPassword, signOut, deleteAccount, applyToProgram, marketing, setMarketing, verifySignupCode, resendSignupCode, resetWithCode, updateFullName, sendLoginCode, verifyLoginCode, signInDemo }),
+    [status, profile, application, signIn, signUp, resetPassword, signOut, deleteAccount, applyToProgram, marketing, setMarketing, verifySignupCode, resendSignupCode, resetWithCode, updateFullName, sendLoginCode, verifyLoginCode, signInDemo],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

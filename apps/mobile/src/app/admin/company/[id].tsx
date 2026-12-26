@@ -1,9 +1,10 @@
 import { space } from '@budmat/theme';
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
 import { addPoints, getCompany, renameCompany, type CompanyFull } from '@/data/admin';
+import { useLoadOnFocus } from '@/lib/useLoadOnFocus';
 import { BackHeader, Button, Card, Loading, Notice, Screen, Segmented, Text, TextField } from '@/ui';
 
 const pl = new Intl.NumberFormat('pl-PL');
@@ -21,7 +22,7 @@ export default function AdminCompany() {
     const r = await getCompany(id);
     if (r.ok) { setCo(r.data); setName(r.data.name); } else setMsg({ tone: 'bad', text: r.error });
   }, [id]);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useLoadOnFocus(load);
   if (!co) return <Screen><BackHeader title="Firma" fallback="/admin/users" />{msg ? <Notice tone="bad">{msg.text}</Notice> : <Loading rows={2} />}</Screen>;
 
   async function savePoints() {
